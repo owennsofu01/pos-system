@@ -4,7 +4,7 @@ import { pool } from "../config/db";
 // Recreates the exact sample state from the design prototype's pos-core.js
 // (PRODUCTS/TRANSACTIONS/CUSTOMERS/STAFF/CHANNELS) so the app starts looking
 // like the prototype on first run. Re-runnable: truncates in FK-safe order first.
-async function seed() {
+export async function seedDatabase(staffPassword: string, closePool = true) {
   const conn = await pool.getConnection();
   try {
     await conn.query("SET FOREIGN_KEY_CHECKS = 0");
@@ -16,7 +16,7 @@ async function seed() {
     }
     await conn.query("SET FOREIGN_KEY_CHECKS = 1");
 
-    const passwordHash = await bcrypt.hash("till-2026", 10);
+    const passwordHash = await bcrypt.hash(staffPassword, 10);
     const staff: Array<[string, string, string]> = [
       ["R. Vasquez", "r.vasquez@meridian.co", "manager"],
       ["D. Okafor", "d.okafor@meridian.co", "cashier"],
@@ -175,11 +175,13 @@ async function seed() {
     console.log("Seed complete.");
   } finally {
     conn.release();
-    await pool.end();
+    if (closePool) await pool.end();
   }
 }
 
-seed().catch(err => {
+if (require.main === module) {
+  seedDatabase(process.env.SEED_PASSWORD || "till-2026").catch(err => {
   console.error("Seed failed:", err);
   process.exit(1);
 });
+}

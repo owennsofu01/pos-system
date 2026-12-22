@@ -7,6 +7,7 @@ function required(name: string, fallback?: string): string {
 }
 
 export const env = {
+  isProduction: process.env.NODE_ENV === "production",
   port: Number(process.env.PORT ?? 4000),
   corsOrigin: required("CORS_ORIGIN", "http://localhost:5173"),
   db: {
@@ -14,11 +15,17 @@ export const env = {
     port: Number(process.env.DB_PORT ?? 3306),
     user: required("DB_USER", "pos"),
     password: required("DB_PASSWORD", "pos"),
-    database: required("DB_NAME", "pos")
+    database: required("DB_NAME", "pos"),
+    // Hosted MySQL (Aiven, TiDB Cloud, etc.) needs TLS: set DB_SSL=true.
+    // DB_SSL_CA optionally holds the provider's CA certificate (PEM text).
+    ssl: /^(1|true|yes)$/i.test(process.env.DB_SSL ?? "")
+      ? { minVersion: "TLSv1.2", rejectUnauthorized: true, ...(process.env.DB_SSL_CA ? { ca: process.env.DB_SSL_CA.replace(/\\n/g, "\n") } : {}) }
+      : undefined
   },
   jwt: {
-    accessSecret: required("JWT_SECRET"),
-    refreshSecret: required("JWT_REFRESH_SECRET"),
+    // If unset, bootstrap() generates them once and keeps them in the database.
+    accessSecret: process.env.JWT_SECRET ?? "",
+    refreshSecret: process.env.JWT_REFRESH_SECRET ?? "",
     accessTtl: process.env.ACCESS_TOKEN_TTL ?? "15m",
     refreshTtl: process.env.REFRESH_TOKEN_TTL ?? "7d"
   }

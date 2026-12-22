@@ -55,6 +55,26 @@ docker-compose.yml   local MySQL for dev (no Docker needed for the app itself)
 
    Or from the repo root, once both `.env` files exist: `npm install && npm run dev` runs both together.
 
+## Deploying online (Render, one free web service)
+
+The backend serves the built frontend, so the whole app runs as **one** Render web service and the API is same-origin (`/api`).
+
+- **Build command:** `npm ci --include=dev && npm run build`
+- **Start command:** `node backend/dist/index.js`
+- **Health check:** `/healthz`
+
+On start the server applies migrations, creates its JWT signing secrets in the database (unless `JWT_SECRET` / `JWT_REFRESH_SECRET` are set), and, if the database is empty and `SEED_PASSWORD` is set, loads the sample data with every demo account using that password. It never reseeds a database that already has staff.
+
+Environment variables to set on the service:
+
+| Key | Value |
+|---|---|
+| `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME` | from your MySQL provider |
+| `DB_SSL` | `true` for hosted MySQL (Aiven, TiDB Cloud, …) |
+| `DB_SSL_CA` | only if your provider gives you a CA certificate (paste the PEM text) |
+| `SEED_PASSWORD` | the password for the sample staff accounts (not `till-2026`) |
+| `CORS_ORIGIN` | the site's own URL |
+
 ## Sign in
 
 Seeded staff accounts (password `till-2026` for all):

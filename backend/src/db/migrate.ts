@@ -6,13 +6,14 @@ import { env } from "../config/env";
 // Deliberately opens its own connection (with multipleStatements enabled,
 // which the shared app pool does not use) rather than the pool in config/db —
 // migrations run once, outside request handling.
-async function migrate() {
+export async function runMigrations() {
   const connection = await mysql.createConnection({
     host: env.db.host,
     port: env.db.port,
     user: env.db.user,
     password: env.db.password,
     database: env.db.database,
+    ssl: env.db.ssl,
     multipleStatements: true
   });
 
@@ -41,7 +42,9 @@ async function migrate() {
   await connection.end();
 }
 
-migrate().catch(err => {
-  console.error("Migration failed:", err);
-  process.exit(1);
-});
+if (require.main === module) {
+  runMigrations().catch(err => {
+    console.error("Migration failed:", err);
+    process.exit(1);
+  });
+}
