@@ -6,6 +6,7 @@ import { formatMoney } from "../utils/money";
 import { COLORS, Kind, ReportModel, ReportTable, totalOf } from "./reportModel";
 
 const PAGE_WIDTH = 9638; // A4 less 2cm margins, in twentieths of a point
+const FONT = "Arial"; // also set on each run: some previewers ignore document defaults
 const none = { style: BorderStyle.NONE, size: 0, color: "auto" };
 const line = { style: BorderStyle.SINGLE, size: 4, color: COLORS.line };
 const noBorders = { top: none, bottom: none, left: none, right: none, insideHorizontal: none, insideVertical: none };
@@ -15,7 +16,7 @@ export async function reportToWord(m: ReportModel, currencyCode: string): Promis
     kind === "money" ? formatMoney(Number(v), currencyCode) : kind === "count" ? Number(v).toLocaleString("en-US") : String(v);
 
   const heading = (text: string) => new Paragraph({ heading: HeadingLevel.HEADING_2, keepNext: true, spacing: { before: 360, after: 120 }, children: [new TextRun(text)] });
-  const quiet = (text: string, keepNext = false) => new Paragraph({ keepNext, spacing: { after: 100 }, children: [new TextRun({ text, size: 19, color: COLORS.muted })] });
+  const quiet = (text: string, keepNext = false) => new Paragraph({ keepNext, spacing: { after: 100 }, children: [new TextRun({ font: FONT, text, size: 19, color: COLORS.muted })] });
 
   function cell(text: string, kind: Kind, width: number, style: "head" | "body" | "total") {
     return new TableCell({
@@ -26,7 +27,7 @@ export async function reportToWord(m: ReportModel, currencyCode: string): Promis
       shading: style === "body" ? undefined : { type: ShadingType.CLEAR, color: "auto", fill: style === "head" ? COLORS.accent : COLORS.tint },
       children: [new Paragraph({
         alignment: kind === "text" ? AlignmentType.LEFT : AlignmentType.RIGHT,
-        children: [new TextRun({ text, bold: style !== "body", color: style === "head" ? "FFFFFF" : COLORS.ink })]
+        children: [new TextRun({ font: FONT, text, bold: style !== "body", color: style === "head" ? "FFFFFF" : COLORS.ink })]
       })]
     });
   }
@@ -57,8 +58,8 @@ export async function reportToWord(m: ReportModel, currencyCode: string): Promis
     borders: { top: none, left: none, right: none, bottom: none },
     margins: { top: 80, bottom: 80, left: 0, right: 120 },
     children: [
-      new Paragraph({ children: [new TextRun({ text: f.label, size: 19, color: COLORS.muted })] }),
-      new Paragraph({ children: [new TextRun({ text: show(f.value, f.kind), size, bold: true, color: COLORS.ink })] })
+      new Paragraph({ children: [new TextRun({ font: FONT, text: f.label, size: 19, color: COLORS.muted })] }),
+      new Paragraph({ children: [new TextRun({ font: FONT, text: show(f.value, f.kind), size, bold: true, color: COLORS.ink })] })
     ]
   });
   const figureTable = (figures: ReportModel["figures"], size: number) => {
@@ -76,9 +77,9 @@ export async function reportToWord(m: ReportModel, currencyCode: string): Promis
     title: `${m.business}: ${m.title}`,
     styles: {
       default: {
-        document: { run: { font: "Arial", size: 21, color: COLORS.ink } },
-        title: { run: { font: "Arial", size: 48, bold: true, color: COLORS.ink }, paragraph: { spacing: { before: 40, after: 60 } } },
-        heading2: { run: { font: "Arial", size: 27, bold: true, color: COLORS.ink } }
+        document: { run: { font: FONT, size: 21, color: COLORS.ink } },
+        title: { run: { font: FONT, size: 48, bold: true, color: COLORS.ink }, paragraph: { spacing: { before: 40, after: 60 } } },
+        heading2: { run: { font: FONT, size: 27, bold: true, color: COLORS.ink } }
       }
     },
     sections: [{
@@ -88,25 +89,25 @@ export async function reportToWord(m: ReportModel, currencyCode: string): Promis
           children: [new Paragraph({
             tabStops: [{ type: TabStopType.RIGHT, position: PAGE_WIDTH }],
             children: [
-              new TextRun({ text: `${m.business}, created ${m.generated}`, size: 17, color: COLORS.muted }),
-              new TextRun({ children: ["\tPage ", PageNumber.CURRENT, " of ", PageNumber.TOTAL_PAGES], size: 17, color: COLORS.muted })
+              new TextRun({ font: FONT, text: `${m.business}, created ${m.generated}`, size: 17, color: COLORS.muted }),
+              new TextRun({ font: FONT, children: ["\tPage ", PageNumber.CURRENT, " of ", PageNumber.TOTAL_PAGES], size: 17, color: COLORS.muted })
             ]
           })]
         })
       },
       children: [
-        new Paragraph({ children: [new TextRun({ text: m.business, size: 24, bold: true, color: COLORS.accent })] }),
+        new Paragraph({ children: [new TextRun({ font: FONT, text: m.business, size: 24, bold: true, color: COLORS.accent })] }),
         new Paragraph({ heading: HeadingLevel.TITLE, children: [new TextRun(m.title)] }),
         new Paragraph({
           spacing: { after: 240 }, border: { bottom: { ...line, space: 10 } },
-          children: [new TextRun({ text: m.period, size: 23, color: COLORS.muted })]
+          children: [new TextRun({ font: FONT, text: m.period, size: 23, color: COLORS.muted })]
         }),
         figureTable(m.figures.slice(0, 2), 44),
         figureTable(m.figures.slice(2), 27),
         heading(m.sales.title),
         new Paragraph({ children: [new ImageRun({ type: "png", data: chart, transformation: { width: 640, height: 240 }, altText: { name: "chart", title: m.sales.title, description: m.sales.rows.map(r => `${r[0]}: ${show(r[1], "money")}`).join("; ") } })] }),
         ...m.tables.flatMap(section),
-        new Paragraph({ spacing: { before: 300 }, children: [new TextRun({ text: `Refunded sales are not included. Amounts in ${m.currency}.`, size: 19, color: COLORS.muted })] })
+        new Paragraph({ spacing: { before: 300 }, children: [new TextRun({ font: FONT, text: `Refunded sales are not included. Amounts in ${m.currency}.`, size: 19, color: COLORS.muted })] })
       ]
     }]
   });
