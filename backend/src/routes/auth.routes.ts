@@ -10,9 +10,11 @@ const router = Router();
 // MVP scope — see backend/README notes on the Redis rate-limiter trade-off).
 const loginLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 20, standardHeaders: true, legacyHeaders: false });
 
+const passwordLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 20, standardHeaders: true, legacyHeaders: false });
+
 router.post("/login", loginLimiter, validateBody(auth.loginSchema), auth.login);
 router.post("/refresh", validateBody(auth.refreshSchema), auth.refresh);
-router.post("/request-reset", loginLimiter, validateBody(auth.resetRequestSchema), auth.requestPasswordReset);
+router.post("/change-password", verifyToken, passwordLimiter, validateBody(auth.changePasswordSchema), auth.changePassword);
 router.get("/me", verifyToken, auth.me);
 
 export default router;

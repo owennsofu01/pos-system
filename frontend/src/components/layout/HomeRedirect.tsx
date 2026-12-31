@@ -4,7 +4,7 @@ import { ROLE_SCREENS } from "../../utils/roles";
 
 const PATH_FOR: Record<string, string> = {
   pos: "/pos", dashboard: "/dashboard", products: "/products", transactions: "/transactions",
-  inventory: "/inventory", customers: "/customers", reports: "/reports", messages: "/messages", settings: "/settings"
+  inventory: "/inventory", customers: "/customers", reports: "/reports", messages: "/messages", assistant: "/ask", cashup: "/cash-up", analytics: "/analytics", settings: "/settings"
 };
 
 // Sends a freshly-signed-in user to the first screen their role can see —

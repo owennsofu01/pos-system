@@ -8,6 +8,8 @@ import reportsRoutes from "./reports.routes";
 import settingsRoutes from "./settings.routes";
 import staffRoutes from "./staff.routes";
 import channelsRoutes from "./channels.routes";
+import cashRoutes from "./cash.routes";
+import aiRoutes from "./ai.routes";
 
 const router = Router();
 
@@ -22,5 +24,7 @@ router.use("/reports", reportsRoutes);
 router.use("/settings", settingsRoutes);
 router.use("/staff", staffRoutes);
 router.use("/channels", channelsRoutes);
+router.use("/ai", aiRoutes);
+router.use("/cash", cashRoutes);
 
 export default router;

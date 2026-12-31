@@ -1,159 +1,172 @@
-import { useEffect, useState } from "react";
+import { FormEvent, ReactNode, useEffect, useState } from "react";
 import { CURRENCIES, EmailSecurity, EmailSettings, Settings, Staff } from "../types/domain";
 import { settingsService } from "../services/settings.service";
-import { staffService } from "../services/staff.service";
-import { BlueprintPanel } from "../components/ui/BlueprintPanel";
+import { NewLogin, staffService } from "../services/staff.service";
+import { useLoad } from "../hooks/useLoad";
+import { useSettingsStore } from "../hooks/useSettings";
+import { refreshStock } from "../store/stockStore";
+import { useAuthStore } from "../store/authStore";
+import { toast } from "../store/toastStore";
+import { errorText } from "../utils/errorText";
+import { capitalize } from "../utils/labels";
+import { Page } from "../components/ui/Page";
+import { Panel } from "../components/ui/Panel";
 import { Field, Input, Textarea } from "../components/ui/Input";
 import { Button } from "../components/ui/Button";
 import { ChoiceChips } from "../components/ui/ChoiceChips";
 import { Table } from "../components/ui/Table";
 import { Tag } from "../components/ui/Tag";
+import { ErrorState, LoadingRows } from "../components/ui/States";
+import { ConfirmDialog } from "../components/ui/ConfirmDialog";
+import { NewLoginDialog } from "../components/staff/NewLoginDialog";
 import { StaffFormDialog } from "../components/staff/StaffFormDialog";
 
 const SECURITY_OPTIONS: EmailSecurity[] = ["None", "TLS", "SSL"];
-const CURRENCY_CODES = CURRENCIES.map(c => c.code);
+
+// A draft of saved data, plus whether it differs and how to save it.
+function useDraft<T>(load: () => Promise<T>, save: (v: T) => Promise<T>, savedMessage: string) {
+  const { data: saved, setData: setSaved, error, reload } = useLoad(load);
+  const [draft, setDraft] = useState<T | null>(null);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => { setDraft(saved); }, [saved]);
+
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    if (!draft) return;
+    setBusy(true);
+    try { setSaved(await save(draft)); toast.success(savedMessage); }
+    catch (err) { toast.error(`Not saved. ${errorText(err)}`); }
+    finally { setBusy(false); }
+  }
+
+  return {
+    draft, error, reload, busy, submit,
+    dirty: JSON.stringify(draft) !== JSON.stringify(saved),
+    set: (patch: Partial<T>) => setDraft(d => d && { ...d, ...patch })
+  };
+}
 
 export function SettingsPage() {
-  const [settings, setSettings] = useState<Settings | null>(null);
-  const [email, setEmail] = useState<EmailSettings | null>(null);
-  const [staff, setStaff] = useState<Staff[]>([]);
-  const [staffForm, setStaffForm] = useState(false);
-  const [savingProfile, setSavingProfile] = useState(false);
-  const [savingEmail, setSavingEmail] = useState(false);
-  const [emailNote, setEmailNote] = useState("");
+  const profile = useDraft<Settings>(settingsService.get, async v => {
+    const settings = await settingsService.update(v);
+    useSettingsStore.setState({ settings });
+    refreshStock(); // the low-stock level may have changed
+    return settings;
+  }, "Business settings saved.");
+  const mail = useDraft<EmailSettings>(settingsService.getEmail, settingsService.updateEmail, "Email settings saved.");
+  const staff = useLoad(staffService.list);
+  const [addingStaff, setAddingStaff] = useState(false);
+  const [resetting, setResetting] = useState<Staff | null>(null);
+  const [newLogin, setNewLogin] = useState<NewLogin | null>(null);
+  const me = useAuthStore(st => st.staff);
+  const [removing, setRemoving] = useState<Staff | null>(null);
+  const [testing, setTesting] = useState(false);
 
-  const reload = () => {
-    settingsService.get().then(setSettings);
-    settingsService.getEmail().then(setEmail);
-    staffService.list().then(setStaff);
-  };
-  useEffect(reload, []);
-
-  async function saveProfile() {
-    if (!settings) return;
-    setSavingProfile(true);
-    try { setSettings(await settingsService.update(settings)); }
-    finally { setSavingProfile(false); }
-  }
-
-  async function saveEmail() {
-    if (!email) return;
-    setSavingEmail(true);
-    try { setEmail(await settingsService.updateEmail(email)); }
-    finally { setSavingEmail(false); }
-  }
+  const s = profile.draft;
+  const m = mail.draft;
 
   async function sendTest() {
-    if (!email) return;
-    const result = await settingsService.sendTest(email.replyTo);
-    setEmailNote(result.message);
+    if (!m) return;
+    setTesting(true);
+    try {
+      const result = await settingsService.sendTest(m.replyTo);
+      (result.ok ? toast.success : toast.error)(result.message);
+    } catch (err) { toast.error(errorText(err)); }
+    finally { setTesting(false); }
   }
-
-  async function removeStaffMember(id: number) {
-    if (!confirm("Remove this staff account?")) return;
-    await staffService.remove(id);
-    reload();
-  }
-
-  if (!settings || !email) return <div className="p-11 text-sm text-ink/60">Loading…</div>;
 
   return (
-    <section className="p-11 pb-13 flex flex-col gap-10">
-      <header>
-        <h6 className="kicker">Fig. 08 — Configuration</h6>
-        <h2 className="text-[40px] tracking-tight">Settings</h2>
-      </header>
-
-      <div className="grid grid-cols-2 gap-11 items-start">
-        <BlueprintPanel className="p-7">
-          <h4 className="mb-6 text-[19px] tracking-wide">Business profile</h4>
-          <div className="grid grid-cols-2 gap-3.5">
-            <Field label="Business name" className="col-span-2 !m-0">
-              <Input value={settings.businessName} onChange={e => setSettings({ ...settings, businessName: e.target.value })} />
-            </Field>
-            <Field label="Business type" className="!m-0">
-              <Input value={settings.businessType} onChange={e => setSettings({ ...settings, businessType: e.target.value })} />
-            </Field>
-            <Field label="Tax rate %" className="!m-0">
-              <Input type="number" min={0} step={0.5} value={settings.taxRate} onChange={e => setSettings({ ...settings, taxRate: Number(e.target.value) })} />
-            </Field>
-            <div className="col-span-2">
-              <div className="text-xs mb-1.5 text-ink/70">Currency</div>
-              <ChoiceChips options={CURRENCY_CODES} value={settings.currency} onChange={c => setSettings({ ...settings, currency: c })} />
-              <div className="text-[11px] mt-1.5 text-accent-700">
-                Prices, totals, receipts and reports all render in {settings.currency}.
+    <Page title="Settings">
+      <div className="grid gap-5 xl:grid-cols-2 items-start">
+        <Panel heading="Business">
+          {!s ? (profile.error ? <ErrorState message={profile.error} onRetry={profile.reload} /> : <LoadingRows />) : (
+            <form onSubmit={profile.submit}>
+              <div className="grid sm:grid-cols-2 gap-4 px-4 sm:px-5 pb-5">
+                <Field label="Business name"><Input required value={s.businessName} onChange={e => profile.set({ businessName: e.target.value })} /></Field>
+                <Field label="Business type"><Input value={s.businessType} onChange={e => profile.set({ businessType: e.target.value })} /></Field>
+                <Field label="Tax rate (%)"><Input type="number" inputMode="decimal" min={0} step="any" value={s.taxRate} onChange={e => profile.set({ taxRate: Number(e.target.value) })} /></Field>
+                <Field label="Currency">
+                  <select className="input" value={s.currency} onChange={e => profile.set({ currency: e.target.value })}>
+                    {CURRENCIES.map(c => <option key={c.code} value={c.code}>{c.code} ({c.symbol})</option>)}
+                  </select>
+                </Field>
+                <Field label="Low stock warning at" hint="Units left"><Input type="number" inputMode="numeric" min={0} value={s.lowStockThreshold} onChange={e => profile.set({ lowStockThreshold: Number(e.target.value) })} /></Field>
+                <Field label="Loyalty points" hint="Earned per currency unit spent"><Input type="number" inputMode="decimal" min={0} step="any" value={s.pointsPerUnit} onChange={e => profile.set({ pointsPerUnit: Number(e.target.value) })} /></Field>
+                <Field label="Receipt footer" className="sm:col-span-2"><Textarea value={s.receiptFooter} onChange={e => profile.set({ receiptFooter: e.target.value })} /></Field>
               </div>
-            </div>
-            <Field label="Low stock threshold" className="!m-0">
-              <Input type="number" min={0} value={settings.lowStockThreshold} onChange={e => setSettings({ ...settings, lowStockThreshold: Number(e.target.value) })} />
-            </Field>
-            <Field label="Loyalty points per unit spent" className="!m-0">
-              <Input type="number" min={0} step={0.5} value={settings.pointsPerUnit} onChange={e => setSettings({ ...settings, pointsPerUnit: Number(e.target.value) })} />
-            </Field>
-            <Field label="Receipt footer" className="col-span-2 !m-0">
-              <Textarea value={settings.receiptFooter} onChange={e => setSettings({ ...settings, receiptFooter: e.target.value })} />
-            </Field>
-            <Button variant="primary" className="col-span-2 justify-self-start" onClick={saveProfile} disabled={savingProfile}>
-              {savingProfile ? "Saving…" : "Save business profile"}
-            </Button>
-          </div>
-        </BlueprintPanel>
+              <SaveBar dirty={profile.dirty} busy={profile.busy} />
+            </form>
+          )}
+        </Panel>
 
-        <BlueprintPanel className="p-7">
-          <h4 className="mb-6 text-[19px] tracking-wide">Email</h4>
-          <div className="grid grid-cols-2 gap-3.5">
-            <Field label="Sender name" className="!m-0"><Input value={email.fromName} onChange={e => setEmail({ ...email, fromName: e.target.value })} /></Field>
-            <Field label="From address" className="!m-0"><Input type="email" value={email.fromAddress} onChange={e => setEmail({ ...email, fromAddress: e.target.value })} /></Field>
-            <Field label="Reply-to" className="!m-0"><Input type="email" value={email.replyTo} onChange={e => setEmail({ ...email, replyTo: e.target.value })} /></Field>
-            <Field label="SMTP username" className="!m-0"><Input value={email.username} onChange={e => setEmail({ ...email, username: e.target.value })} /></Field>
-            <Field label="SMTP host" className="!m-0"><Input value={email.host} onChange={e => setEmail({ ...email, host: e.target.value })} /></Field>
-            <Field label="Port" className="!m-0"><Input type="number" min={1} value={email.port} onChange={e => setEmail({ ...email, port: Number(e.target.value) })} /></Field>
-            <div className="col-span-2">
-              <div className="text-xs mb-1.5 text-ink/70">Encryption</div>
-              <ChoiceChips options={SECURITY_OPTIONS} value={email.security} onChange={s => setEmail({ ...email, security: s })} />
-            </div>
-            <Field label="Receipt subject line" className="col-span-2 !m-0">
-              <Input value={email.subjectTemplate} onChange={e => setEmail({ ...email, subjectTemplate: e.target.value })} />
-            </Field>
-            <div className="col-span-2 text-[11px] text-ink/66">
-              Preview: {email.subjectTemplate.replace("{business}", settings.businessName).replace("{receipt}", "R-24812")}
-            </div>
-            <label className="radio col-span-2 flex items-center gap-2 text-[13px] cursor-pointer">
-              <input type="checkbox" checked={email.autoSend} onChange={e => setEmail({ ...email, autoSend: e.target.checked })} />
-              {email.autoSend ? "Receipts email automatically when a customer is attached" : "Receipts are only emailed on request"}
-            </label>
-            <div className="col-span-2 flex items-center gap-3.5">
-              <Button variant="secondary" className="min-h-10" onClick={sendTest}>Send test email</Button>
-              <span className="flex-1 text-[11px] text-accent-700">{emailNote}</span>
-            </div>
-            <Button variant="primary" className="col-span-2 justify-self-start" onClick={saveEmail} disabled={savingEmail}>
-              {savingEmail ? "Saving…" : "Save email settings"}
-            </Button>
-          </div>
-        </BlueprintPanel>
+        <Panel heading="Email receipts">
+          {!m ? (mail.error ? <ErrorState message={mail.error} onRetry={mail.reload} /> : <LoadingRows />) : (
+            <form onSubmit={mail.submit}>
+              <div className="grid sm:grid-cols-2 gap-4 px-4 sm:px-5 pb-5">
+                <Field label="Sender name"><Input value={m.fromName} onChange={e => mail.set({ fromName: e.target.value })} /></Field>
+                <Field label="From address"><Input type="email" value={m.fromAddress} onChange={e => mail.set({ fromAddress: e.target.value })} /></Field>
+                <Field label="Reply-to"><Input type="email" value={m.replyTo} onChange={e => mail.set({ replyTo: e.target.value })} /></Field>
+                <Field label="SMTP username"><Input value={m.username} onChange={e => mail.set({ username: e.target.value })} /></Field>
+                <Field label="SMTP host"><Input value={m.host} onChange={e => mail.set({ host: e.target.value })} /></Field>
+                <Field label="Port"><Input type="number" inputMode="numeric" min={1} value={m.port} onChange={e => mail.set({ port: Number(e.target.value) })} /></Field>
+                <div className="sm:col-span-2">
+                  <div className="text-sm font-medium mb-1">Encryption</div>
+                  <ChoiceChips label="Encryption" options={SECURITY_OPTIONS} value={m.security} onChange={security => mail.set({ security })} />
+                </div>
+                <Field label="Receipt subject" className="sm:col-span-2" hint={`Preview: ${m.subjectTemplate.replace("{business}", s?.businessName ?? "").replace("{receipt}", "R-24812")}`}>
+                  <Input value={m.subjectTemplate} onChange={e => mail.set({ subjectTemplate: e.target.value })} />
+                </Field>
+                <label className="sm:col-span-2 flex items-center gap-2.5 min-h-10 text-sm cursor-pointer">
+                  <input type="checkbox" checked={m.autoSend} onChange={e => mail.set({ autoSend: e.target.checked })} />
+                  Email the receipt automatically when a customer is on the sale
+                </label>
+              </div>
+              <SaveBar dirty={mail.dirty} busy={mail.busy}><Button onClick={sendTest} loading={testing}>Send test email</Button></SaveBar>
+            </form>
+          )}
+        </Panel>
 
-        <div>
-          <div className="flex items-end gap-3.5 mb-3.5">
-            <h4 className="flex-1">Staff</h4>
-            <Button variant="primary" className="h-9" onClick={() => setStaffForm(true)}>Add staff</Button>
-          </div>
-          <Table>
-            <thead><tr><th>Name</th><th>Email</th><th>Role</th><th /></tr></thead>
-            <tbody>
-              {staff.map(m => (
-                <tr key={m.id}>
-                  <td className="font-heading font-semibold text-[15px]">{m.name}</td>
-                  <td className="text-muted text-xs">{m.email}</td>
-                  <td><Tag variant={m.role === "admin" ? "accent" : m.role === "viewer" ? "neutral" : "outline"}>{m.role}</Tag></td>
-                  <td className="text-right"><Button variant="ghost" className="text-xs" onClick={() => removeStaffMember(m.id)}>Remove</Button></td>
-                </tr>
-              ))}
-            </tbody>
-          </Table>
-        </div>
+        <Panel heading="Staff" className="xl:col-span-2" action={<Button onClick={() => setAddingStaff(true)}>Add staff</Button>}>
+          {!staff.data ? (staff.error ? <ErrorState message={staff.error} onRetry={staff.reload} /> : <LoadingRows rows={4} />) : (
+            <Table stack>
+              <thead><tr><th>Name</th><th>Email</th><th>Role</th><th><span className="sr-only">Actions</span></th></tr></thead>
+              <tbody>
+                {staff.data.map(p => (
+                  <tr key={p.id}>
+                    <td className="font-medium">{p.name}</td>
+                    <td data-label="Email" className="text-muted"><span className="min-w-0 break-words">{p.email}</span></td>
+                    <td data-label="Role"><Tag tone={p.role === "admin" ? "accent" : "neutral"}>{capitalize(p.role)}</Tag></td>
+                    <td className="row-actions text-right whitespace-nowrap">
+                      {p.id !== me?.id && (p.role !== "admin" || me?.role === "admin") && <Button variant="ghost" aria-label={`Reset password for ${p.name}`} onClick={() => setResetting(p)}>Reset password</Button>}
+                      <Button variant="ghost" aria-label={`Remove ${p.name}`} className="!text-danger" onClick={() => setRemoving(p)}>Remove</Button></td>
+                  </tr>
+                ))}
+              </tbody>
+            </Table>
+          )}
+        </Panel>
       </div>
 
-      {staffForm && <StaffFormDialog onClose={() => setStaffForm(false)} onSaved={() => { setStaffForm(false); reload(); }} />}
-    </section>
+      {addingStaff && <StaffFormDialog onClose={() => setAddingStaff(false)} onSaved={login => { setAddingStaff(false); setNewLogin(login); staff.reload(); }} />}
+      {newLogin && <NewLoginDialog login={newLogin} onClose={() => setNewLogin(null)} />}
+      {resetting && (
+        <ConfirmDialog title={`Reset ${resetting.name}’s password?`} body="Their current password stops working, and you’ll get a temporary one to give them." confirmLabel="Reset password"
+          run={async () => { setNewLogin(await staffService.resetPassword(resetting.id)); staff.reload(); }} onClose={() => setResetting(null)} />
+      )}
+      {removing && (
+        <ConfirmDialog title={`Remove ${removing.name}?`} body="They won’t be able to sign in any more." confirmLabel="Remove"
+          run={async () => { await staffService.remove(removing.id); toast.success(`${removing.name} removed.`); staff.reload(); }} onClose={() => setRemoving(null)} />
+      )}
+    </Page>
+  );
+}
+
+function SaveBar({ dirty, busy, children }: { dirty: boolean; busy: boolean; children?: ReactNode }) {
+  return (
+    <div className="flex flex-wrap items-center justify-end gap-3 px-4 sm:px-5 py-3 border-t border-divider">
+      {dirty && <span className="mr-auto text-sm text-warn">Unsaved changes</span>}
+      {children}
+      <Button type="submit" variant="primary" disabled={!dirty} loading={busy}>Save</Button>
+    </div>
   );
 }

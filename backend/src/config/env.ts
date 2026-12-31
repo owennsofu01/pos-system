@@ -22,6 +22,11 @@ export const env = {
       ? { minVersion: "TLSv1.2", rejectUnauthorized: true, ...(process.env.DB_SSL_CA ? { ca: process.env.DB_SSL_CA.replace(/\\n/g, "\n") } : {}) }
       : undefined
   },
+  // Optional: without a key only the AI features are unavailable.
+  groq: {
+    apiKey: process.env.GROQ_API_KEY ?? "",
+    model: process.env.GROQ_MODEL ?? "openai/gpt-oss-120b"
+  },
   jwt: {
     // If unset, bootstrap() generates them once and keeps them in the database.
     accessSecret: process.env.JWT_SECRET ?? "",

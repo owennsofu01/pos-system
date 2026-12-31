@@ -9,7 +9,7 @@ export async function seedDatabase(staffPassword: string, closePool = true) {
   try {
     await conn.query("SET FOREIGN_KEY_CHECKS = 0");
     for (const table of [
-      "messages", "channels", "inventory_log", "transaction_lines", "transactions",
+      "cash_sessions", "messages", "channels", "inventory_log", "transaction_lines", "transactions",
       "customers", "products", "email_settings", "settings", "staff"
     ]) {
       await conn.query(`TRUNCATE TABLE ${table}`);
@@ -26,7 +26,7 @@ export async function seedDatabase(staffPassword: string, closePool = true) {
     const staffIds: Record<string, number> = {};
     for (const [name, email, role] of staff) {
       const [res]: any = await conn.query(
-        "INSERT INTO staff (name, email, password_hash, role) VALUES (?, ?, ?, ?)",
+        "INSERT INTO staff (name, email, password_hash, role, must_change_password) VALUES (?, ?, ?, ?, 1)",
         [name, email, passwordHash, role]
       );
       staffIds[name] = res.insertId;

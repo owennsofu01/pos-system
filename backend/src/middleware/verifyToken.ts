@@ -8,6 +8,7 @@ export interface AuthPayload {
   id: number;
   role: Role;
   name: string;
+  mustChange?: boolean;
 }
 
 declare global {
@@ -28,8 +29,14 @@ export function verifyToken(req: Request, _res: Response, next: NextFunction): v
   try {
     const payload = jwt.verify(header.slice("Bearer ".length), env.jwt.accessSecret) as AuthPayload;
     req.user = payload;
-    next();
   } catch {
     next(AppError.unauthorized("Invalid or expired token"));
+    return;
   }
+  // Until a temporary password is replaced, only /auth is usable.
+  if (req.user.mustChange && req.baseUrl !== "/api/auth") {
+    next(new AppError(403, "Choose a new password first.", "mustChangePassword"));
+    return;
+  }
+  next();
 }

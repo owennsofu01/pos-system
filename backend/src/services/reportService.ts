@@ -1,37 +1,29 @@
 import { transactionRepository } from "../repositories/transactionRepository";
 import { productRepository } from "../repositories/productRepository";
 import { round2 } from "../utils/money";
+import { buckets, localDate, Range } from "../utils/dates";
 import { PaymentMethod, Transaction } from "../types/domain";
 
 const METHOD_LABELS: Record<PaymentMethod, string> = { cash: "Cash", card: "Card", mobile_money: "Mobile money" };
 const METHODS: PaymentMethod[] = ["cash", "card", "mobile_money"];
 
-// Static historic series the prototype ships with (pos-core.js SERIES) — a
-// real deployment would replace this with a rollup table once there's more
-// than a day of history; kept as-is here to match the design's Reports screen.
-const SERIES: Record<string, Array<[string, number]>> = {
-  Daily: [["19 Aug", 812], ["20 Aug", 1140], ["21 Aug", 964], ["22 Aug", 1388], ["23 Aug", 1502], ["24 Aug", 690]],
-  Weekly: [["W30", 5240], ["W31", 6108], ["W32", 5896], ["W33", 6740]],
-  Monthly: [["Mar", 21400], ["Apr", 23880], ["May", 25120], ["Jun", 24010], ["Jul", 26890], ["Aug", 18240]]
-};
-
-// Direct port of the POS.reports.* functions from pos-core.js, now computed
-// from real rows (transactionRepository.findCompletedWithLines) instead of
-// an in-memory array.
+// Everything here is computed from recorded sales; refunded ones are left out.
 export const reportService = {
   async dashboard() {
+    const today = localDate(new Date());
     const [all, completed, products] = await Promise.all([
       transactionRepository.findAll(),
-      transactionRepository.findCompletedWithLines(),
+      transactionRepository.findCompletedWithLines(today, today),
       productRepository.findAll()
     ]);
+    const todays = all.filter(t => t.date === today);
     const revenue = round2(completed.reduce((a, t) => a + t.total, 0));
     const units = completed.reduce((a, t) => a + t.lines.reduce((b, l) => b + l.qty, 0), 0);
 
     return {
       revenue,
-      transactionCount: all.length,
-      refundedCount: all.filter(t => t.status === "refunded").length,
+      transactionCount: todays.length,
+      refundedCount: todays.filter(t => t.status === "refunded").length,
       unitsSold: units,
       averageBasket: completed.length ? round2(revenue / completed.length) : 0,
       hourly: hourly(completed, 9, 18),
@@ -42,17 +34,28 @@ export const reportService = {
     };
   },
 
-  async range(range: "Daily" | "Weekly" | "Monthly") {
-    const completed = await transactionRepository.findCompletedWithLines();
-    const products = await productRepository.findAll();
-    const todayTotal = round2(completed.reduce((a, t) => a + t.total, 0));
-    const rows = [...(SERIES[range] ?? SERIES.Daily), ["Today", todayTotal] as [string, number]];
-    const peak = Math.max(...rows.map(r => r[1])) || 1;
+  async range(range: Range) {
+    const periods = buckets(range, new Date());
+    const from = periods[0].from, to = localDate(new Date());
+    const [completed, products] = await Promise.all([
+      transactionRepository.findCompletedWithLines(from, periods[periods.length - 1].to),
+      productRepository.findAll()
+    ]);
+    const rows = periods.map(p => [
+      p.label,
+      round2(completed.filter(t => t.date >= p.from && t.date <= p.to).reduce((a, t) => a + t.total, 0))
+    ] as [string, number]);
     const sum = round2(rows.reduce((a, r) => a + r[1], 0));
     return {
-      rows, peak, sum, average: round2(sum / rows.length),
-      topSellers: topSellers(completed, 5),
-      slowMovers: slowMovers(products, completed, 6),
+      range, from, to, rows, sum,
+      peak: Math.max(...rows.map(r => r[1])) || 1,
+      average: round2(sum / rows.length),
+      salesCount: completed.length,
+      tax: round2(completed.reduce((a, t) => a + t.tax, 0)),
+      discounts: round2(completed.reduce((a, t) => a + t.discount, 0)),
+      payments: paymentBreakdown(completed),
+      topSellers: topSellers(completed, 10),
+      slowMovers: slowMovers(products, completed, 10),
       staffPerformance: staffPerformance(completed)
     };
   }
@@ -82,8 +85,9 @@ function topSellers(completed: Transaction[], limit: number) {
 function slowMovers(products: Array<{ id: number; name: string; qty: number; cost: number }>, completed: Transaction[], limit: number) {
   const sold = new Set<number>();
   for (const t of completed) for (const l of t.lines) if (l.productId) sold.add(l.productId);
-  return products.filter(p => !sold.has(p.id)).slice(0, limit)
-    .map(p => ({ name: p.name, qty: p.qty, value: round2(p.qty * p.cost) }));
+  return products.filter(p => p.qty > 0 && !sold.has(p.id))
+    .map(p => ({ name: p.name, qty: p.qty, value: round2(p.qty * p.cost) }))
+    .sort((a, b) => b.value - a.value).slice(0, limit);
 }
 
 function staffPerformance(completed: Transaction[]) {

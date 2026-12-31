@@ -1,25 +1,26 @@
 import { cn } from "../../utils/cn";
 
 interface ChoiceChipsProps<T extends string> {
+  label: string;
   options: readonly T[];
   value: T;
   onChange: (v: T) => void;
   labelFor?: (v: T) => string;
+  scroll?: boolean;
 }
 
-// The prototype's recurring "row of toggle buttons" pattern — category
-// filters, currency picker, role picker, date range — reused everywhere.
-export function ChoiceChips<T extends string>({ options, value, onChange, labelFor }: ChoiceChipsProps<T>) {
+export function ChoiceChips<T extends string>({ label, options, value, onChange, labelFor, scroll }: ChoiceChipsProps<T>) {
   return (
-    <div className="flex flex-wrap gap-1.5">
+    <div role="group" aria-label={label} className={cn("flex gap-2", scroll ? "overflow-x-auto p-1 -m-1" : "flex-wrap")}>
       {options.map(opt => (
         <button
           key={opt}
           type="button"
+          aria-pressed={opt === value}
           onClick={() => onChange(opt)}
           className={cn(
-            "font-heading font-semibold text-[13px] tracking-wide uppercase min-h-10 px-4 border transition-colors",
-            opt === value ? "bg-accent text-bg border-accent" : "bg-transparent text-ink/80 border-divider hover:bg-ink/5"
+            "btn flex-none",
+            opt === value ? "bg-ink text-white" : "btn-secondary"
           )}
         >
           {labelFor ? labelFor(opt) : opt}

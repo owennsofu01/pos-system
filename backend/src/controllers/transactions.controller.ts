@@ -28,7 +28,7 @@ export const checkout = asyncHandler(async (req: Request, res: Response) => {
 });
 
 export const refund = asyncHandler(async (req: Request, res: Response) => {
-  const data = await transactionService.refund(Number(req.params.id));
+  const data = await transactionService.refund(Number(req.params.id), req.user!.id);
   res.json({ success: true, data });
 });
 

@@ -6,10 +6,27 @@ export interface Staff {
   email: string;
   role: Role;
   createdAt: string;
+  mustChangePassword: boolean;
 }
 
 export interface StaffWithPasswordHash extends Staff {
   passwordHash: string;
+  tokenVersion: number;
+}
+
+export interface CashSession {
+  id: number;
+  staffId: number;
+  staffName: string;
+  openedAt: string;
+  openingCash: number;
+  // Empty until the till is closed, so nobody can count towards a target.
+  closedAt: string | null;
+  closedBy: string | null;
+  cashSales: number | null;
+  cashRefunds: number | null;
+  countedCash: number | null;
+  note: string;
 }
 
 export interface Product {
@@ -130,6 +147,7 @@ export const CURRENCIES = [
   { code: "GHS", symbol: "₵", space: false, quick: [50, 100, 200] },
   { code: "KES", symbol: "KSh", space: true, quick: [500, 1000, 5000] },
   { code: "ZAR", symbol: "R", space: false, quick: [100, 200, 500] },
+  { code: "ZMW", symbol: "K", space: false, quick: [50, 100, 200] },
   { code: "INR", symbol: "₹", space: false, quick: [500, 1000, 2000] },
   { code: "JPY", symbol: "¥", space: false, quick: [1000, 5000, 10000] },
   { code: "CAD", symbol: "C$", space: false, quick: [20, 50, 100] },

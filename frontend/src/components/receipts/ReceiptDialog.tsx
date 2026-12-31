@@ -1,80 +1,75 @@
-import { useState } from "react";
+import { FormEvent, useState } from "react";
 import { Customer, Settings, Transaction } from "../../types/domain";
 import { formatMoney } from "../../utils/money";
+import { errorText } from "../../utils/errorText";
+import { METHOD_LABELS } from "../../utils/labels";
 import { settingsService } from "../../services/settings.service";
 import { Dialog } from "../ui/Dialog";
 import { Button } from "../ui/Button";
 import { Input } from "../ui/Input";
 
-export function ReceiptDialog({
-  tx, settings, customers, onClose, doneLabel = "New sale"
-}: {
-  tx: Transaction; settings: Settings; customers: Customer[]; onClose: () => void; doneLabel?: string;
+export function ReceiptDialog({ tx, settings, customers, onClose, justCharged }: {
+  tx: Transaction; settings: Settings; customers: Customer[]; onClose: () => void; justCharged?: boolean;
 }) {
   const money = (n: number) => formatMoney(n, settings.currency);
   const customer = customers.find(c => c.id === tx.customerId);
-  const methodLabel = { cash: "Cash", card: "Card", mobile_money: "Mobile money" }[tx.method];
-
   const [emailTo, setEmailTo] = useState(customer?.email ?? "");
-  const [toast, setToast] = useState("");
+  const [result, setResult] = useState<{ ok: boolean; message: string } | null>(null);
   const [sending, setSending] = useState(false);
 
-  async function sendEmail() {
+  async function sendEmail(e: FormEvent) {
+    e.preventDefault();
     setSending(true);
-    try {
-      const result = await settingsService.sendReceipt(emailTo, tx.receiptNo, settings.businessName);
-      setToast(result.message);
-    } catch (err) {
-      setToast(err instanceof Error ? err.message : "Could not send the receipt.");
-    } finally {
-      setSending(false);
-    }
+    setResult(null);
+    try { setResult(await settingsService.sendReceipt(emailTo, tx.receiptNo, settings.businessName)); }
+    catch (err) { setResult({ ok: false, message: errorText(err) }); }
+    finally { setSending(false); }
   }
 
   return (
-    <Dialog width={396} zIndex={40}>
-      <div className="max-h-[80vh] overflow-y-auto">
-        <div className="text-center pb-3.5 border-b border-divider">
-          <div className="font-heading font-semibold text-2xl">{settings.businessName}</div>
-          <div className="text-[11px] text-ink/66">148 Foundry Row · (415) 555 0142</div>
+    <Dialog title={justCharged ? "Sale complete" : `Receipt ${tx.receiptNo}`} onClose={onClose} width={420}>
+      {justCharged && tx.changeDue > 0 && (
+        <div className="flex items-baseline justify-between mb-4 px-4 py-3 rounded-lg bg-good-100 text-good">
+          <span className="font-semibold">Change due</span><span className="text-2xl font-bold">{money(tx.changeDue)}</span>
         </div>
-        <div className="flex justify-between text-[11px] py-2.5 text-ink/60">
-          <span>{tx.receiptNo}</span><span>{tx.date} {tx.time}</span>
+      )}
+      <div className="receipt text-sm">
+        <div className="text-center">
+          <div className="text-lg font-bold">{settings.businessName}</div>
+          <div className="text-muted">{tx.receiptNo} · {tx.date} {tx.time}</div>
         </div>
-        <table className="w-full border-collapse text-[13px]">
-          <tbody>
-            {tx.lines.map((l, i) => (
-              <tr key={i}>
-                <td className="py-1.5">
-                  {l.qty} × {l.name}
-                  <div className="text-[10px] text-ink/64">{money(l.unitPrice)} each</div>
-                </td>
-                <td className="py-1.5 text-right align-top">{money(l.unitPrice * l.qty)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        <div className="mt-3.5 pt-2.5 border-t border-divider flex flex-col gap-1 text-[13px]">
-          <div className="flex justify-between"><span className="text-muted">Subtotal</span><span>{money(tx.subtotal)}</span></div>
-          <div className="flex justify-between"><span className="text-muted">Discount</span><span>{tx.discount ? `−${money(tx.discount)}` : money(0)}</span></div>
-          <div className="flex justify-between"><span className="text-muted">Tax {settings.taxRate}%</span><span>{money(tx.tax)}</span></div>
-          <div className="flex justify-between pt-1.5 mt-1 border-t border-divider font-heading font-semibold text-xl"><span>Total</span><span>{money(tx.total)}</span></div>
-          <div className="flex justify-between"><span className="text-muted">{methodLabel} tendered</span><span>{money(tx.paid)}</span></div>
-          <div className="flex justify-between"><span className="text-muted">Change</span><span>{money(tx.changeDue)}</span></div>
-          <div className="flex justify-between"><span className="text-muted">Customer</span><span>{customer?.name ?? "Walk-in"}</span></div>
-          <div className="flex justify-between"><span className="text-muted">Loyalty earned</span><span>{tx.pointsEarned ? `+${tx.pointsEarned} pts` : "—"}</span></div>
-        </div>
-        <p className="mt-4 text-[11px] text-center text-ink/66">{settings.receiptFooter}</p>
-        <div className="grid gap-1.5 mt-4" style={{ gridTemplateColumns: "minmax(0,1fr) auto" }}>
-          <Input type="email" placeholder="customer@email.com" value={emailTo} onChange={e => setEmailTo(e.target.value)} />
-          <Button variant="secondary" className="min-h-9" onClick={sendEmail} disabled={sending || !emailTo}>Email</Button>
-        </div>
-        <div className="grid grid-cols-2 gap-1.5 mt-1.5">
-          <Button variant="secondary" className="col-span-2" onClick={() => window.print()}>Print</Button>
-          <Button variant="primary" className="col-span-2" onClick={onClose}>{doneLabel}</Button>
-        </div>
-        {toast && <div className="text-[11px] text-center mt-1.5 text-accent-700">{toast}</div>}
+        <ul className="my-3 py-2 border-y border-dashed border-divider">
+          {tx.lines.map((l, i) => (
+            <li key={i} className="flex justify-between gap-4 py-1">
+              <span>{l.qty} × {l.name}{l.qty > 1 && <span className="block text-muted text-[13px]">{money(l.unitPrice)} each</span>}</span>
+              <span>{money(l.unitPrice * l.qty)}</span>
+            </li>
+          ))}
+        </ul>
+        <Line label="Subtotal" value={money(tx.subtotal)} />
+        {tx.discount > 0 && <Line label="Discount" value={`−${money(tx.discount)}`} />}
+        <Line label="Tax" value={money(tx.tax)} />
+        <div className="flex justify-between py-1 text-lg font-bold"><span>Total</span><span>{money(tx.total)}</span></div>
+        <Line label={`Paid by ${METHOD_LABELS[tx.method].toLowerCase()}`} value={money(tx.paid)} />
+        {tx.changeDue > 0 && <Line label="Change" value={money(tx.changeDue)} />}
+        {customer && <Line label="Customer" value={customer.name} />}
+        {tx.pointsEarned > 0 && <Line label="Points earned" value={String(tx.pointsEarned)} />}
+        {settings.receiptFooter && <p className="mt-3 text-center text-muted">{settings.receiptFooter}</p>}
+      </div>
+
+      <form onSubmit={sendEmail} className="flex gap-2 mt-5">
+        <Input type="email" required aria-label="Email receipt to" placeholder="Email receipt to" value={emailTo} onChange={e => setEmailTo(e.target.value)} />
+        <Button type="submit" loading={sending}>Send</Button>
+      </form>
+      {result && <p role="status" className={`mt-2 text-sm ${result.ok ? "text-good" : "text-danger"}`}>{result.message}</p>}
+      <div className="grid grid-cols-2 gap-2 mt-3">
+        <Button onClick={() => window.print()}>Print</Button>
+        <Button variant="primary" data-autofocus onClick={onClose}>{justCharged ? "New sale" : "Done"}</Button>
       </div>
     </Dialog>
   );
+}
+
+function Line({ label, value }: { label: string; value: string }) {
+  return <div className="flex justify-between gap-4 py-0.5"><span className="text-muted">{label}</span><span>{value}</span></div>;
 }

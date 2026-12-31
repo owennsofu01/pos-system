@@ -58,10 +58,13 @@ export const transactionRepository = {
     return (await attachLines(rows))[0];
   },
 
-  // All completed rows with lines — the shape reportService's ported
+  // Completed rows dated from..to (inclusive) with lines — the shape reportService's ported
   // POS.reports.* functions expect to compute hourly/category/top-seller aggregates.
-  async findCompletedWithLines(): Promise<Transaction[]> {
-    const [rows] = await pool.query<TxRow[]>(`SELECT ${TX_COLUMNS} FROM transactions WHERE status = 'completed' ORDER BY id DESC`);
+  async findCompletedWithLines(from: string, to: string): Promise<Transaction[]> {
+    const [rows] = await pool.query<TxRow[]>(
+      `SELECT ${TX_COLUMNS} FROM transactions WHERE status = 'completed' AND occurred_date BETWEEN ? AND ? ORDER BY id DESC`,
+      [from, to]
+    );
     return attachLines(rows);
   },
 
@@ -72,14 +75,14 @@ export const transactionRepository = {
     return `R-${Number(rows[0].max_num) + 1}`;
   },
 
-  async createTx(conn: PoolConnection, data: Omit<Transaction, "id" | "lines">): Promise<number> {
+  async createTx(conn: PoolConnection, data: Omit<Transaction, "id" | "lines">, cashSessionId: number | null): Promise<number> {
     const [res]: any = await conn.query(
       `INSERT INTO transactions
         (receipt_no, occurred_date, occurred_time, cashier_id, cashier_name, method, status,
-         subtotal, discount, tax, total, paid, change_due, customer_id, points_earned)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+         subtotal, discount, tax, total, paid, change_due, customer_id, points_earned, cash_session_id)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [data.receiptNo, data.date, data.time, data.cashierId, data.cashierName, data.method, data.status,
-        data.subtotal, data.discount, data.tax, data.total, data.paid, data.changeDue, data.customerId, data.pointsEarned]
+        data.subtotal, data.discount, data.tax, data.total, data.paid, data.changeDue, data.customerId, data.pointsEarned, cashSessionId]
     );
     return res.insertId;
   },
@@ -93,7 +96,12 @@ export const transactionRepository = {
     }
   },
 
-  async markStatusTx(conn: PoolConnection, id: number, status: TransactionStatus): Promise<void> {
-    await conn.query("UPDATE transactions SET status = ? WHERE id = ?", [status, id]);
+  // False when someone else refunded it first.
+  async markRefundedTx(conn: PoolConnection, id: number, refundSessionId: number | null): Promise<boolean> {
+    const [res]: any = await conn.query(
+      "UPDATE transactions SET status = 'refunded', refund_session_id = ? WHERE id = ? AND status = 'completed'",
+      [refundSessionId, id]
+    );
+    return res.affectedRows === 1;
   }
 };
