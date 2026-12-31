@@ -15,7 +15,7 @@ export const list = asyncHandler(async (_req: Request, res: Response) => {
 
 export const create = asyncHandler(async (req: Request, res: Response) => {
   const { name, email, role } = req.body as z.infer<typeof staffSchema>;
-  res.status(201).json({ success: true, data: await staffService.create(name, email, role) });
+  res.status(201).json({ success: true, data: await staffService.create(req.user!, name, email, role) });
 });
 
 export const resetPassword = asyncHandler(async (req: Request, res: Response) => {
@@ -23,6 +23,6 @@ export const resetPassword = asyncHandler(async (req: Request, res: Response) =>
 });
 
 export const remove = asyncHandler(async (req: Request, res: Response) => {
-  await staffService.remove(Number(req.params.id));
+  await staffService.remove(req.user!, Number(req.params.id));
   res.json({ success: true, data: null });
 });

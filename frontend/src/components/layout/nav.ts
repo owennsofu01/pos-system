@@ -12,5 +12,6 @@ export const NAV_ITEMS: Array<{ screen: Screen; path: string; label: string; sho
   { screen: "reports", path: "/reports", label: "Reports", short: "Reports" },
   { screen: "messages", path: "/messages", label: "Messages", short: "Messages" },
   { screen: "assistant", path: "/ask", label: "Ask AI", short: "Ask AI" },
+  { screen: "activity", path: "/activity", label: "Activity", short: "Activity" },
   { screen: "settings", path: "/settings", label: "Settings", short: "Settings" }
 ];

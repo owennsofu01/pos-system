@@ -1,6 +1,7 @@
 import { FormEvent, useState } from "react";
 import { Role } from "../../types/domain";
 import { NewLogin, staffService } from "../../services/staff.service";
+import { useAuthStore } from "../../store/authStore";
 import { errorText } from "../../utils/errorText";
 import { capitalize } from "../../utils/labels";
 import { Dialog } from "../ui/Dialog";
@@ -8,9 +9,11 @@ import { Field, Input } from "../ui/Input";
 import { Button } from "../ui/Button";
 import { ChoiceChips } from "../ui/ChoiceChips";
 
-const ROLES: Role[] = ["admin", "manager", "cashier", "viewer"];
+const ALL_ROLES: Role[] = ["admin", "manager", "cashier", "viewer"];
 
 export function StaffFormDialog({ onClose, onSaved }: { onClose: () => void; onSaved: (login: NewLogin) => void }) {
+  const me = useAuthStore(st => st.staff);
+  const roles = ALL_ROLES.filter(r => r !== "admin" || me?.role === "admin");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [role, setRole] = useState<Role>("cashier");
@@ -36,7 +39,7 @@ export function StaffFormDialog({ onClose, onSaved }: { onClose: () => void; onS
         <Field label="Email"><Input type="email" required value={email} onChange={e => setEmail(e.target.value)} /></Field>
         <div>
           <div className="text-sm font-medium mb-1">Role</div>
-          <ChoiceChips label="Role" options={ROLES} value={role} onChange={setRole} labelFor={capitalize} />
+          <ChoiceChips label="Role" options={roles} value={role} onChange={setRole} labelFor={capitalize} />
         </div>
         {error && <p role="alert" className="text-sm text-danger">{error}</p>}
         <div className="flex justify-end gap-2">

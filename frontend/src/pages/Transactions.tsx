@@ -15,7 +15,7 @@ import { Table } from "../components/ui/Table";
 import { Tag } from "../components/ui/Tag";
 import { Button } from "../components/ui/Button";
 import { EmptyState, ErrorState, LoadingRows } from "../components/ui/States";
-import { ConfirmDialog } from "../components/ui/ConfirmDialog";
+import { RefundDialog } from "../components/receipts/RefundDialog";
 import { ReceiptDialog } from "../components/receipts/ReceiptDialog";
 
 export function TransactionsPage() {
@@ -41,8 +41,8 @@ export function TransactionsPage() {
                   <td data-label="Cashier">{t.cashierName}</td>
                   <td data-label="Paid by" className="md:max-xl:hidden">{METHOD_LABELS[t.method]}</td>
                   <td data-label="Items" className="md:text-right md:max-xl:hidden">{t.lines.reduce((a, l) => a + l.qty, 0)}</td>
-                  <td data-label="Total" className="md:text-right font-medium">{money(t.total)}</td>
-                  <td data-label="Status"><Tag tone={t.status === "refunded" ? "warn" : "good"}>{capitalize(t.status)}</Tag></td>
+                  <td data-label="Total" className="md:text-right font-medium">{money(t.total)}{t.status !== "refunded" && t.refundedTotal > 0 && <span className="block text-[13px] font-normal text-muted">{money(t.refundedTotal)} refunded</span>}</td>
+                  <td data-label="Status"><Tag tone={t.status === "refunded" || t.lines.some(l => l.refundedQty > 0) ? "warn" : "good"}>{t.status !== "refunded" && t.lines.some(l => l.refundedQty > 0) ? "Part refunded" : capitalize(t.status)}</Tag></td>
                   <td className="row-actions text-right whitespace-nowrap">
                     <Button variant="ghost" aria-label={`View receipt ${t.receiptNo}`} onClick={() => setViewing(t)}>Receipt</Button>
                     {t.status !== "refunded" && <Button variant="ghost" aria-label={`Refund ${t.receiptNo}`} className="!text-danger" onClick={() => setRefunding(t)}>Refund</Button>}
@@ -56,8 +56,8 @@ export function TransactionsPage() {
 
       {viewing && <ReceiptDialog tx={viewing} settings={settings} customers={customers ?? []} onClose={() => setViewing(null)} />}
       {refunding && (
-        <ConfirmDialog title={`Refund ${refunding.receiptNo}?`} body={`Give back ${money(refunding.total)}. The items go back into stock.`} confirmLabel={`Refund ${money(refunding.total)}`}
-          run={async () => { await transactionsService.refund(refunding.id); toast.success(`${refunding.receiptNo} refunded.`); reload(); refreshStock(); }} onClose={() => setRefunding(null)} />
+        <RefundDialog tx={refunding} money={money} onClose={() => setRefunding(null)}
+          onDone={amount => { toast.success(`${money(amount)} refunded on ${refunding.receiptNo}.`); setRefunding(null); reload(); refreshStock(); }} />
       )}
     </Page>
   );

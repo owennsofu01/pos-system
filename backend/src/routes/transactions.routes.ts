@@ -10,6 +10,6 @@ router.use(verifyToken);
 router.get("/", requireRole("transactions"), transactions.list);
 router.get("/:id", requireAnyRole("transactions", "pos"), transactions.getOne);
 router.post("/checkout", requireRole("pos"), validateBody(transactions.checkoutSchema), transactions.checkout);
-router.post("/:id/refund", requireRole("transactions"), transactions.refund);
+router.post("/:id/refund", requireRole("transactions"), validateBody(transactions.refundSchema), transactions.refund);
 
 export default router;

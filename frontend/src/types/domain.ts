@@ -49,6 +49,7 @@ export type TransactionStatus = "completed" | "refunded";
 
 export interface TransactionLine {
   id?: number;
+  refundedQty: number;
   productId: number | null;
   name: string;
   unitPrice: number;
@@ -73,10 +74,13 @@ export interface Transaction {
   changeDue: number;
   customerId: number | null;
   pointsEarned: number;
+  refundedTotal: number;
+  refundedDiscount: number;
+  refundedTax: number;
   lines: TransactionLine[];
 }
 
-export type InventoryLogType = "sale" | "purchase_return" | "adjustment";
+export type InventoryLogType = "sale" | "purchase_return" | "adjustment" | "delivery";
 
 export interface InventoryLogEntry {
   id: number;
@@ -172,11 +176,20 @@ export interface RestockItem {
 }
 
 export type AnalyticsPeriod = "7d" | "30d" | "12w" | "12m";
+export type ActivityKind = "refund" | "discount" | "product" | "stock" | "staff" | "settings" | "till" | "backup";
+export interface ActivityEntry { id: number; at: string; staffId: number | null; staffName: string; kind: ActivityKind; summary: string }
+
+export type BackupReason = "daily" | "manual" | "update" | "restore";
+export interface BackupStatus { folder: string; lastError: string | null; files: Array<{ name: string; at: string; reason: BackupReason; bytes: number }> }
+
+export interface Delivery { id: number; receivedAt: string; supplier: string; reference: string; staffName: string; units: number; totalCost: number }
+
 export interface AnalyticsFigures { revenue: number; sales: number; averageSale: number; profit: number }
 export interface TrendPoint { label: string; value: number; previousLabel: string; previousValue: number }
 export interface Analytics {
   period: AnalyticsPeriod;
   from: string; to: string; prevFrom: string; prevTo: string;
+  costsGuessed: boolean;
   current: AnalyticsFigures;
   previous: AnalyticsFigures;
   trend: TrendPoint[];

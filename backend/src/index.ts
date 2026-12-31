@@ -6,6 +6,7 @@ import helmet from "helmet";
 import { env } from "./config/env";
 import routes from "./routes";
 import { errorHandler } from "./middleware/errorHandler";
+import { backupService } from "./services/backupService";
 import { bootstrap } from "./db/bootstrap";
 
 const app = express();
@@ -33,6 +34,7 @@ bootstrap()
   .then(() => {
     app.listen(env.port, () => {
       console.log(`POS backend listening on :${env.port}`);
+      backupService.startDaily();
     });
   })
   .catch(err => {

@@ -57,7 +57,7 @@ export function AnalyticsPage() {
             <p className="-mt-2 text-sm text-muted">{day(data.from)} to {day(data.to)}, compared with {day(data.prevFrom)} to {day(data.prevTo)}</p>
             <Panel className="p-4 sm:p-5">
               <Figures data={data} format={money} />
-              <p className="mt-4 text-[13px] text-muted">Profit uses today’s cost prices, before tax, and leaves out keyed-in items.</p>
+              <p className="mt-4 text-[13px] text-muted">Profit is before tax and leaves out keyed-in items.{data.costsGuessed && " Some sales here were made before costs were saved, so they use today’s cost prices."}</p>
             </Panel>
             {asTable ? <Tables data={data} money={money} /> : <Charts data={data} money={money} />}
           </>}

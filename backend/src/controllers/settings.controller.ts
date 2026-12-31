@@ -34,7 +34,7 @@ export const getSettings = asyncHandler(async (_req: Request, res: Response) => 
 });
 
 export const updateSettings = asyncHandler(async (req: Request, res: Response) => {
-  res.json({ success: true, data: await settingsService.update(req.body) });
+  res.json({ success: true, data: await settingsService.update(req.user!, req.body) });
 });
 
 export const getEmailSettings = asyncHandler(async (_req: Request, res: Response) => {
@@ -42,7 +42,7 @@ export const getEmailSettings = asyncHandler(async (_req: Request, res: Response
 });
 
 export const updateEmailSettings = asyncHandler(async (req: Request, res: Response) => {
-  res.json({ success: true, data: await settingsService.updateEmail(req.body) });
+  res.json({ success: true, data: await settingsService.updateEmail(req.user!, req.body) });
 });
 
 export const sendTestEmail = asyncHandler(async (req: Request, res: Response) => {

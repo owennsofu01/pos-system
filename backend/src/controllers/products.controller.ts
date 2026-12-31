@@ -17,14 +17,14 @@ export const list = asyncHandler(async (_req: Request, res: Response) => {
 });
 
 export const create = asyncHandler(async (req: Request, res: Response) => {
-  res.status(201).json({ success: true, data: await productService.create(req.body) });
+  res.status(201).json({ success: true, data: await productService.create(req.user!, req.body) });
 });
 
 export const update = asyncHandler(async (req: Request, res: Response) => {
-  res.json({ success: true, data: await productService.update(Number(req.params.id), req.body) });
+  res.json({ success: true, data: await productService.update(req.user!, Number(req.params.id), req.body) });
 });
 
 export const remove = asyncHandler(async (req: Request, res: Response) => {
-  await productService.remove(Number(req.params.id));
+  await productService.remove(req.user!, Number(req.params.id));
   res.json({ success: true, data: null });
 });

@@ -11,6 +11,7 @@ const PATHS = {
   settings: "M4 7h9M17 7h3M4 17h3M11 17h9M15 9a2 2 0 100-4 2 2 0 000 4zM9 19a2 2 0 100-4 2 2 0 000 4z",
   cashup: "M3 11h18v9H3zM6 11V4h12v7M9 7.500h6M10 15.500h4",
   analytics: "M3 20h18M4 15l5-5 4 3 7-8M15 5h5v5",
+  activity: "M12 21a9 9 0 100-18 9 9 0 000 18zM12 7.500V12l3 2",
   forward: "M9 5l7 7-7 7",
   more: "M5 12h.01M12 12h.01M19 12h.01",
   bell: "M6 16V10a6 6 0 0112 0v6l2 2H4zM10 21h4",

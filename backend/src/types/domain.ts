@@ -14,6 +14,28 @@ export interface StaffWithPasswordHash extends Staff {
   tokenVersion: number;
 }
 
+export const ACTIVITY_KINDS = ["refund", "discount", "product", "stock", "staff", "settings", "till", "backup"] as const;
+export type ActivityKind = (typeof ACTIVITY_KINDS)[number];
+
+export interface ActivityEntry {
+  id: number;
+  at: string;
+  staffId: number | null;
+  staffName: string;
+  kind: ActivityKind;
+  summary: string;
+}
+
+export interface Delivery {
+  id: number;
+  receivedAt: string;
+  supplier: string;
+  reference: string;
+  staffName: string;
+  units: number;
+  totalCost: number;
+}
+
 export interface CashSession {
   id: number;
   staffId: number;
@@ -54,6 +76,7 @@ export type TransactionStatus = "completed" | "refunded";
 
 export interface TransactionLine {
   id?: number;
+  refundedQty: number;
   productId: number | null;
   name: string;
   unitPrice: number;
@@ -78,10 +101,14 @@ export interface Transaction {
   changeDue: number;
   customerId: number | null;
   pointsEarned: number;
+  // Given back so far, across any part refunds.
+  refundedTotal: number;
+  refundedDiscount: number;
+  refundedTax: number;
   lines: TransactionLine[];
 }
 
-export type InventoryLogType = "sale" | "purchase_return" | "adjustment";
+export type InventoryLogType = "sale" | "purchase_return" | "adjustment" | "delivery";
 
 export interface InventoryLogEntry {
   id: number;

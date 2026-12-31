@@ -16,6 +16,7 @@ import { MessagesPage } from "./pages/Messages";
 import { AskPage } from "./pages/Ask";
 import { CashUpPage } from "./pages/CashUp";
 import { ChangePasswordPage } from "./pages/ChangePassword";
+import { ActivityPage } from "./pages/Activity";
 import { SettingsPage } from "./pages/Settings";
 
 export default function App() {
@@ -37,6 +38,7 @@ export default function App() {
           <Route path="/messages" element={<ProtectedRoute screen="messages"><MessagesPage /></ProtectedRoute>} />
           <Route path="/cash-up" element={<ProtectedRoute screen="cashup"><CashUpPage /></ProtectedRoute>} />
           <Route path="/ask" element={<ProtectedRoute screen="assistant"><AskPage /></ProtectedRoute>} />
+          <Route path="/activity" element={<ProtectedRoute screen="activity"><ActivityPage /></ProtectedRoute>} />
           <Route path="/settings" element={<ProtectedRoute screen="settings"><SettingsPage /></ProtectedRoute>} />
         </Route>
       </Routes>

@@ -7,7 +7,7 @@ import { AppError } from "../utils/AppError";
 // touches req.body unvalidated.
 export function validateBody(schema: ZodTypeAny) {
   return (req: Request, _res: Response, next: NextFunction): void => {
-    const result = schema.safeParse(req.body);
+    const result = schema.safeParse(req.body ?? {});
     if (!result.success) {
       const issue = result.error.issues[0];
       next(AppError.badRequest(issue?.message ?? "Invalid request body", issue?.path.join(".")));

@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import mysql from "mysql2/promise";
+import { writeBackup } from "./backup";
 import { env } from "../config/env";
 
 // Deliberately opens its own connection (with multipleStatements enabled,
@@ -31,8 +32,14 @@ export async function runMigrations() {
   const [rows] = await connection.query<mysql.RowDataPacket[]>("SELECT filename FROM schema_migrations");
   const applied = new Set(rows.map(r => r.filename as string));
 
-  for (const file of files) {
-    if (applied.has(file)) continue;
+  const pending = files.filter(f => !applied.has(f));
+  if (pending.length && applied.size) {
+    // Schema changes can't be rolled back, so keep a way out.
+    try { console.log(`Backed up the database first: ${await writeBackup("update")}`); }
+    catch (err) { console.error("Couldn’t back up before updating the database:", (err as Error).message); }
+  }
+
+  for (const file of pending) {
     const sql = fs.readFileSync(path.join(dir, file), "utf8");
     console.log(`Applying migration ${file}...`);
     await connection.query(sql);

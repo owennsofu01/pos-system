@@ -92,6 +92,10 @@ New staff get a one-off temporary password, shown once to whoever adds them. Man
 
 ## Notes
 
+- Backups: a full copy of the database is saved once a day while the server runs, on startup if that day's is missing, and before any database update. They go in `backups/` (or `BACKUP_DIR`), and the last 30 daily ones are kept. Admins can make and download them in Settings. To put one back, stop the server and run `npm run restore`, which lists them, then `npm run restore -- <name>`. The current data is saved first. Backups contain customer details and password hashes, so keep them private. On a host without a permanent disk, such as a basic Render service, the folder is wiped at each deploy: attach a disk and set `BACKUP_DIR` to it, or use your database provider's backups.
+- Activity: refunds, discounts, product, stock, staff and settings changes are recorded with who and when. Only admins see it, and nothing in the app can edit it.
+- Costs: each sale keeps the cost at that moment. Receiving stock sets a product's cost to the average of what was there and what arrived. Sales from before this was added use today's cost.
+- Refunds: any part of a sale can be refunded, with its share of discount, tax and loyalty points. It counts against the day of the sale in reports, and against the open till of whoever pays it out.
 - Cash-up: each cashier opens a till with a starting amount and closes it with a count. Expected cash is opening cash plus cash sales, less cash refunds paid from that till, and is only shown after counting. Sales made with no till open aren't part of any cash-up.
 - Analytics compares each period with the one before it. Profit is an estimate: it uses current cost prices, because the cost at the time of sale isn't recorded, and leaves out keyed-in items. **Present** shows the charts full screen; animations respect the device's reduced-motion setting.
 - Held sales live in the browser (`pos-held` in local storage), so they stay on that device. Resuming one uses current prices and stock.

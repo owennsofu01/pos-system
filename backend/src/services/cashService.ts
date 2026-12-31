@@ -3,6 +3,7 @@ import { cashRepository } from "../repositories/cashRepository";
 import { AuthPayload } from "../middleware/verifyToken";
 import { CashSession } from "../types/domain";
 import { ROLE_SCREENS } from "../types/roles";
+import { activityService } from "./activityService";
 import { AppError } from "../utils/AppError";
 import { localDateTime } from "../utils/dates";
 import { round2 } from "../utils/money";
@@ -29,14 +30,18 @@ export const cashService = {
     const session = await cashRepository.findById(id);
     if (!session || (session.staffId !== user.id && !seesEveryone(user))) throw AppError.notFound("That till wasn’t found.");
 
+    const money = await activityService.money();
     const conn = await pool.getConnection();
     try {
       await conn.beginTransaction();
       if ((await cashRepository.lockOpenIdTx(conn, session.staffId)) !== id) throw AppError.conflict("That till is already closed.");
       const { sales, refunds } = await cashRepository.totalsTx(conn, id);
       await cashRepository.closeTx(conn, id, { at: localDateTime(new Date()), by: user.name, sales, refunds, counted: round2(countedCash), note });
+      const difference = round2(countedCash - (session.openingCash + sales - refunds));
+      const whose = session.staffId === user.id ? "their till" : `${session.staffName}’s till`;
+      await activityService.record(user, "till", `Closed ${whose}: ${difference === 0 ? "exact" : `${money(Math.abs(difference))} ${difference < 0 ? "short" : "over"}`}`, conn);
       await conn.commit();
-      return (await cashRepository.findById(id))!;
+      return (await cashRepository.findById(id, conn))!;
     } catch (err) {
       await conn.rollback();
       throw err;

@@ -17,6 +17,12 @@ export const checkoutSchema = z.object({
   customerId: z.number().int().positive().nullable().default(null)
 });
 
+export const refundSchema = z.object({
+  items: z.array(z.object({ lineId: z.number().int().positive(), qty: z.number().int().positive() })).min(1, "Choose what to refund.").optional(),
+  restock: z.boolean().default(true),
+  note: z.string().trim().max(200, "Keep the note under 200 characters.").default("")
+});
+
 export const list = asyncHandler(async (_req: Request, res: Response) => {
   res.json({ success: true, data: await transactionService.list() });
 });
@@ -28,7 +34,7 @@ export const checkout = asyncHandler(async (req: Request, res: Response) => {
 });
 
 export const refund = asyncHandler(async (req: Request, res: Response) => {
-  const data = await transactionService.refund(Number(req.params.id), req.user!.id);
+  const data = await transactionService.refund(Number(req.params.id), req.user!, req.body as z.infer<typeof refundSchema>);
   res.json({ success: true, data });
 });
 

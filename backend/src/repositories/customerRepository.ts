@@ -46,6 +46,13 @@ export const customerRepository = {
     await pool.query("DELETE FROM customers WHERE id = ?", [id]);
   },
 
+  async takeBackLoyaltyTx(conn: PoolConnection, id: number, points: number, amount: number, wholeSale: boolean): Promise<void> {
+    await conn.query(
+      "UPDATE customers SET points = GREATEST(0, points - ?), spend = GREATEST(0, spend - ?), visits = GREATEST(0, visits - ?) WHERE id = ?",
+      [points, amount, wholeSale ? 1 : 0, id]
+    );
+  },
+
   async creditLoyaltyTx(conn: PoolConnection, id: number, pointsEarned: number, total: number): Promise<void> {
     await conn.query(
       "UPDATE customers SET points = points + ?, visits = visits + 1, spend = spend + ? WHERE id = ?",

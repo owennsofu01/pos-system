@@ -9,6 +9,7 @@
     "start": "node dist/index.js",
     "migrate": "tsx src/db/migrate.ts",
     "seed": "tsx src/db/seed.ts",
+    "restore": "tsx src/db/restore.ts",
     "reset-password": "tsx src/db/resetPassword.ts"
   },
   "dependencies": {

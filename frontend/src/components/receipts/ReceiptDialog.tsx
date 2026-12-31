@@ -41,7 +41,7 @@ export function ReceiptDialog({ tx, settings, customers, onClose, justCharged }:
         <ul className="my-3 py-2 border-y border-dashed border-divider">
           {tx.lines.map((l, i) => (
             <li key={i} className="flex justify-between gap-4 py-1">
-              <span>{l.qty} × {l.name}{l.qty > 1 && <span className="block text-muted text-[13px]">{money(l.unitPrice)} each</span>}</span>
+              <span>{l.qty} × {l.name}{l.qty > 1 && <span className="block text-muted text-[13px]">{money(l.unitPrice)} each</span>}{l.refundedQty > 0 && <span className="block text-muted text-[13px]">{l.refundedQty} refunded</span>}</span>
               <span>{money(l.unitPrice * l.qty)}</span>
             </li>
           ))}
@@ -52,6 +52,7 @@ export function ReceiptDialog({ tx, settings, customers, onClose, justCharged }:
         <div className="flex justify-between py-1 text-lg font-bold"><span>Total</span><span>{money(tx.total)}</span></div>
         <Line label={`Paid by ${METHOD_LABELS[tx.method].toLowerCase()}`} value={money(tx.paid)} />
         {tx.changeDue > 0 && <Line label="Change" value={money(tx.changeDue)} />}
+        {tx.refundedTotal > 0 && <Line label="Refunded" value={`−${money(tx.refundedTotal)}`} />}
         {customer && <Line label="Customer" value={customer.name} />}
         {tx.pointsEarned > 0 && <Line label="Points earned" value={String(tx.pointsEarned)} />}
         {settings.receiptFooter && <p className="mt-3 text-center text-muted">{settings.receiptFooter}</p>}

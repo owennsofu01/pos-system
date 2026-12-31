@@ -32,8 +32,8 @@ export const cashRepository = {
     return rows[0]?.id ?? null;
   },
 
-  async findById(id: number): Promise<CashSession | null> {
-    const [rows] = await pool.query<CashRow[]>(`SELECT ${COLUMNS} FROM cash_sessions WHERE id = ?`, [id]);
+  async findById(id: number, db: Pick<PoolConnection, "query"> = pool): Promise<CashSession | null> {
+    const [rows] = await db.query<CashRow[]>(`SELECT ${COLUMNS} FROM cash_sessions WHERE id = ?`, [id]);
     return rows[0] ? toSession(rows[0]) : null;
   },
 
@@ -48,10 +48,9 @@ export const cashRepository = {
   // is then taken off whichever till paid it out.
   async totalsTx(conn: PoolConnection, id: number): Promise<{ sales: number; refunds: number }> {
     const [rows] = await conn.query<RowDataPacket[]>(
-      `SELECT COALESCE(SUM(CASE WHEN cash_session_id = ? THEN total END), 0) AS sales,
-              COALESCE(SUM(CASE WHEN refund_session_id = ? THEN total END), 0) AS refunds
-       FROM transactions WHERE method = 'cash' AND (cash_session_id = ? OR refund_session_id = ?)`,
-      [id, id, id, id]
+      `SELECT (SELECT COALESCE(SUM(total), 0) FROM transactions WHERE method = 'cash' AND cash_session_id = ?) AS sales,
+              (SELECT COALESCE(SUM(r.amount), 0) FROM refunds r JOIN transactions t ON t.id = r.transaction_id WHERE t.method = 'cash' AND r.cash_session_id = ?) AS refunds`,
+      [id, id]
     );
     return { sales: Number(rows[0].sales), refunds: Number(rows[0].refunds) };
   },

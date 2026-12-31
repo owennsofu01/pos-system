@@ -9,7 +9,7 @@ export async function seedDatabase(staffPassword: string, closePool = true) {
   try {
     await conn.query("SET FOREIGN_KEY_CHECKS = 0");
     for (const table of [
-      "cash_sessions", "messages", "channels", "inventory_log", "transaction_lines", "transactions",
+      "activity_log", "delivery_lines", "deliveries", "refunds", "cash_sessions", "messages", "channels", "inventory_log", "transaction_lines", "transactions",
       "customers", "products", "email_settings", "settings", "staff"
     ]) {
       await conn.query(`TRUNCATE TABLE ${table}`);
@@ -111,18 +111,18 @@ export async function seedDatabase(staffPassword: string, closePool = true) {
       const [res]: any = await conn.query(
         `INSERT INTO transactions
           (receipt_no, occurred_date, occurred_time, cashier_id, cashier_name, method, status,
-           subtotal, discount, tax, total, paid, change_due)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+           subtotal, discount, tax, total, paid, change_due, refunded_total, refunded_discount, refunded_tax)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         [tx.id, tx.date, tx.time, staffIds[tx.cashier] ?? null, tx.cashier, tx.method, tx.status,
-          tx.subtotal, tx.discount, tx.tax, tx.total, tx.paid, tx.change]
+          tx.subtotal, tx.discount, tx.tax, tx.total, tx.paid, tx.change, ...(tx.status === "refunded" ? [tx.total, tx.discount, tx.tax] : [0, 0, 0])]
       );
       const txId = res.insertId;
       for (const line of tx.lines) {
         const productId = productIds[line.sku];
         const [prodRow]: any = await conn.query("SELECT name FROM products WHERE id = ?", [productId]);
         await conn.query(
-          "INSERT INTO transaction_lines (transaction_id, product_id, name, unit_price, qty, is_manual) VALUES (?, ?, ?, ?, ?, 0)",
-          [txId, productId, prodRow[0].name, line.unit, line.qty]
+          "INSERT INTO transaction_lines (transaction_id, product_id, name, unit_price, qty, is_manual, refunded_qty) VALUES (?, ?, ?, ?, ?, 0, ?)",
+          [txId, productId, prodRow[0].name, line.unit, line.qty, tx.status === "refunded" ? line.qty : 0]
         );
       }
     }

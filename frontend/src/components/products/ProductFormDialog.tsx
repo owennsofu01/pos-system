@@ -44,7 +44,7 @@ export function ProductFormDialog({ initial, onClose, onSaved }: { initial: Prod
         <Field label="Name" className="col-span-2" error={nameError}><Input data-autofocus aria-invalid={!!nameError} value={form.name} onChange={set("name")} /></Field>
         <Field label="SKU"><Input value={form.sku} onChange={set("sku")} /></Field>
         <Field label="Category"><Input value={form.category} onChange={set("category")} /></Field>
-        <Field label="Cost"><Input type="number" inputMode="decimal" min={0} step={0.01} value={form.cost} onChange={set("cost")} /></Field>
+        <Field label="Cost"><Input type="number" inputMode="decimal" min={0} step="any" value={form.cost} onChange={set("cost")} /></Field>
         <Field label="Price"><Input type="number" inputMode="decimal" min={0} step={0.01} value={form.price} onChange={set("price")} /></Field>
         <Field label="In stock"><Input type="number" inputMode="numeric" min={0} value={form.qty} onChange={set("qty")} /></Field>
         {error && <p role="alert" className="col-span-2 text-sm text-danger">{error}</p>}

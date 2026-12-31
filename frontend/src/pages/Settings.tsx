@@ -5,6 +5,8 @@ import { NewLogin, staffService } from "../services/staff.service";
 import { useLoad } from "../hooks/useLoad";
 import { useSettingsStore } from "../hooks/useSettings";
 import { refreshStock } from "../store/stockStore";
+import { useAuth } from "../hooks/useAuth";
+import { BackupsPanel } from "../components/settings/BackupsPanel";
 import { useAuthStore } from "../store/authStore";
 import { toast } from "../store/toastStore";
 import { errorText } from "../utils/errorText";
@@ -59,6 +61,7 @@ export function SettingsPage() {
   const [resetting, setResetting] = useState<Staff | null>(null);
   const [newLogin, setNewLogin] = useState<NewLogin | null>(null);
   const me = useAuthStore(st => st.staff);
+  const { can } = useAuth();
   const [removing, setRemoving] = useState<Staff | null>(null);
   const [testing, setTesting] = useState(false);
 
@@ -137,14 +140,17 @@ export function SettingsPage() {
                     <td data-label="Email" className="text-muted"><span className="min-w-0 break-words">{p.email}</span></td>
                     <td data-label="Role"><Tag tone={p.role === "admin" ? "accent" : "neutral"}>{capitalize(p.role)}</Tag></td>
                     <td className="row-actions text-right whitespace-nowrap">
-                      {p.id !== me?.id && (p.role !== "admin" || me?.role === "admin") && <Button variant="ghost" aria-label={`Reset password for ${p.name}`} onClick={() => setResetting(p)}>Reset password</Button>}
-                      <Button variant="ghost" aria-label={`Remove ${p.name}`} className="!text-danger" onClick={() => setRemoving(p)}>Remove</Button></td>
+                      {p.id !== me?.id && (p.role !== "admin" || me?.role === "admin") && <>
+                      <Button variant="ghost" aria-label={`Reset password for ${p.name}`} onClick={() => setResetting(p)}>Reset password</Button>
+                      <Button variant="ghost" aria-label={`Remove ${p.name}`} className="!text-danger" onClick={() => setRemoving(p)}>Remove</Button></>}</td>
                   </tr>
                 ))}
               </tbody>
             </Table>
           )}
         </Panel>
+
+        {can("activity") && <BackupsPanel />}
       </div>
 
       {addingStaff && <StaffFormDialog onClose={() => setAddingStaff(false)} onSaved={login => { setAddingStaff(false); setNewLogin(login); staff.reload(); }} />}

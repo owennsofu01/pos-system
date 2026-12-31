@@ -66,6 +66,15 @@ export const productRepository = {
     await pool.query("DELETE FROM products WHERE id = ?", [id]);
   },
 
+  async lockTx(conn: PoolConnection, id: number): Promise<Product | null> {
+    const [rows] = await conn.query<ProductRow[]>("SELECT id, name, sku, category, price, cost, qty FROM products WHERE id = ? FOR UPDATE", [id]);
+    return rows[0] ? toProduct(rows[0]) : null;
+  },
+
+  async receiveTx(conn: PoolConnection, id: number, qty: number, cost: number): Promise<void> {
+    await conn.query("UPDATE products SET qty = qty + ?, cost = ? WHERE id = ?", [qty, cost, id]);
+  },
+
   // Used inside the checkout/refund/adjust DB transaction — takes the caller's
   // connection so the qty change commits (or rolls back) atomically with it.
   async adjustQtyTx(conn: PoolConnection, id: number, delta: number): Promise<void> {

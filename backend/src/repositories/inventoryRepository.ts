@@ -1,6 +1,7 @@
 import { RowDataPacket } from "mysql2";
 import { PoolConnection } from "mysql2/promise";
 import { pool } from "../config/db";
+import { localDateTime } from "../utils/dates";
 import { InventoryLogEntry, InventoryLogType, TransactionLine } from "../types/domain";
 
 interface LogRow extends RowDataPacket {
@@ -29,8 +30,8 @@ export const inventoryRepository = {
 
   async logTx(conn: PoolConnection, productId: number | null, productName: string, delta: number, type: InventoryLogType, reference: string): Promise<void> {
     await conn.query(
-      "INSERT INTO inventory_log (product_id, product_name, delta, type, reference) VALUES (?, ?, ?, ?, ?)",
-      [productId, productName, delta, type, reference]
+      "INSERT INTO inventory_log (product_id, product_name, delta, type, reference, occurred_at) VALUES (?, ?, ?, ?, ?, ?)",
+      [productId, productName, delta, type, reference, localDateTime(new Date())]
     );
   },
 
