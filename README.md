@@ -53,7 +53,7 @@ docker-compose.yml   local MySQL for dev (no Docker needed for the app itself)
    npm run dev               # http://localhost:5173
    ```
 
-   Or from the repo root, once both `.env` files exist: `npm install && npm run dev` runs both together.
+   Or from the repo root, once both `.env` files exist: `npm install && npm run dev` runs both together. `npm run dev:all` also starts the MySQL container first and waits until it is healthy (Docker must be running).
 
 ## Sign in
 
