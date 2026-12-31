@@ -7,6 +7,7 @@ import { useLoad } from "../hooks/useLoad";
 import { useCartStore } from "../store/cartStore";
 import { toast } from "../store/toastStore";
 import { formatMoney } from "../utils/money";
+import { CustomerFormDialog } from "../components/customers/CustomerFormDialog";
 import { Page } from "../components/ui/Page";
 import { Panel } from "../components/ui/Panel";
 import { SearchInput } from "../components/ui/Input";
@@ -22,6 +23,7 @@ export function CustomersPage() {
   const navigate = useNavigate();
   const setCustomerId = useCartStore(s => s.setCustomerId);
   const { data, error, reload } = useLoad(customersService.list);
+  const [adding, setAdding] = useState(false);
   const [query, setQuery] = useState("");
   const money = (n: number) => formatMoney(n, settings.currency);
 
@@ -35,7 +37,10 @@ export function CustomersPage() {
   }
 
   return (
-    <Page title="Customers" actions={<SearchInput placeholder="Name, phone or email" value={query} onChange={e => setQuery(e.target.value)} className="w-full sm:w-72" />}>
+    <Page title="Customers" actions={<>
+      <SearchInput placeholder="Name, phone or email" value={query} onChange={e => setQuery(e.target.value)} className="flex-1 sm:flex-none sm:w-72" />
+      <Button variant="primary" onClick={() => setAdding(true)}>Add customer</Button>
+    </>}>
       <Panel>
         {!data ? (error ? <ErrorState message={error} onRetry={reload} /> : <LoadingRows />) : rows.length === 0 ? <EmptyState title={q ? "No matching customers" : "No customers yet"} /> : (
           <Table stack>
@@ -58,6 +63,7 @@ export function CustomersPage() {
         )}
       </Panel>
       <p className="text-sm text-muted">Customers earn {settings.pointsPerUnit} {settings.pointsPerUnit === 1 ? "point" : "points"} for every {formatMoney(1, settings.currency)} spent.</p>
+      {adding && <CustomerFormDialog onClose={() => setAdding(false)} onSaved={c => { setAdding(false); toast.success(`${c.name} added.`); void reload(); }} />}
     </Page>
   );
 }

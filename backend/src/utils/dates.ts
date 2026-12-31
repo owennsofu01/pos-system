@@ -4,6 +4,11 @@ export function localDate(d: Date): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 
+export function localDateTime(d: Date): string {
+  const two = (n: number) => String(n).padStart(2, "0");
+  return `${localDate(d)} ${two(d.getHours())}:${two(d.getMinutes())}:${two(d.getSeconds())}`;
+}
+
 export type Range = "Daily" | "Weekly" | "Monthly";
 export interface Bucket { label: string; from: string; to: string }
 

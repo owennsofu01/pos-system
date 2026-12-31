@@ -18,6 +18,10 @@ export const create = asyncHandler(async (req: Request, res: Response) => {
   res.status(201).json({ success: true, data: await staffService.create(name, email, role) });
 });
 
+export const resetPassword = asyncHandler(async (req: Request, res: Response) => {
+  res.json({ success: true, data: await staffService.resetPassword(req.user!, Number(req.params.id)) });
+});
+
 export const remove = asyncHandler(async (req: Request, res: Response) => {
   await staffService.remove(Number(req.params.id));
   res.json({ success: true, data: null });

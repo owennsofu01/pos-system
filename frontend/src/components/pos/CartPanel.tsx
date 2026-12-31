@@ -1,6 +1,7 @@
 import { FormEvent, useEffect, useState } from "react";
 import { Customer, PaymentMethod, Product, Settings, Transaction } from "../../types/domain";
 import { CartLine, useCartStore } from "../../store/cartStore";
+import { holdSale } from "../../store/heldStore";
 import { toast } from "../../store/toastStore";
 import { computeTotals, discountPercent } from "../../utils/pricing";
 import { currencyFor, formatMoney } from "../../utils/money";
@@ -24,8 +25,9 @@ function matchProduct(products: Product[], text: string): Product | undefined {
 }
 
 // Beside the products on large screens; a full-screen sheet below that.
-export function CartPanel({ open, onClose, products, customers, settings, onCharged }: {
+export function CartPanel({ open, onClose, products, customers, settings, onCharged, onAddCustomer, onHeld }: {
   open: boolean; onClose: () => void; products: Product[]; customers: Customer[]; settings: Settings; onCharged: (tx: Transaction) => void;
+  onAddCustomer: (typed: string) => void; onHeld: () => void;
 }) {
   const cart = useCartStore();
   const [drawer, setDrawer] = useState<Drawer>(null);
@@ -65,6 +67,13 @@ export function CartPanel({ open, onClose, products, customers, settings, onChar
     toast.success("Sale cleared.", { label: "Undo", run: () => useCartStore.setState({ lines, customerId, discountInput, method, tendered }) });
   }
 
+  function hold() {
+    holdSale(customer?.name ?? null);
+    setDrawer(null);
+    setError("");
+    onHeld();
+  }
+
   async function charge() {
     setError("");
     setBusy(true);
@@ -97,6 +106,7 @@ export function CartPanel({ open, onClose, products, customers, settings, onChar
       <div className="flex-none flex items-center gap-1 pl-2 lg:pl-5 pr-3 pt-3 lg:pt-5 pb-2">
         <button type="button" aria-label="Back to products" onClick={onClose} className="lg:hidden w-11 h-11 grid place-items-center rounded-md hover:bg-bg"><Icon name="back" /></button>
         <h2 className="text-lg mr-auto">Cart{!empty && <span className="font-normal text-muted text-sm"> · {plural(cart.count(), "item")}</span>}</h2>
+        {!empty && <Button variant="ghost" onClick={hold} disabled={busy}>Hold</Button>}
         {!empty && <Button variant="ghost" onClick={clearCart} disabled={busy}>Clear</Button>}
       </div>
 
@@ -109,7 +119,7 @@ export function CartPanel({ open, onClose, products, customers, settings, onChar
       <div className="flex-1 min-h-[160px] overflow-y-auto">
         {drawer && (
           <div className="px-4 lg:px-5 py-4 bg-bg border-b border-divider">
-            {drawer === "customer" && <CustomerPicker customers={customers} onDone={() => setDrawer(null)} />}
+            {drawer === "customer" && <CustomerPicker customers={customers} onDone={() => setDrawer(null)} onAdd={typed => { setDrawer(null); onAddCustomer(typed); }} />}
             {drawer === "manual" && <ManualEntry products={products} money={money} />}
             {drawer === "discount" && (
               <form onSubmit={e => { e.preventDefault(); setDrawer(null); }} className="flex items-end gap-2">
@@ -203,7 +213,7 @@ function DrawerButton({ active, filled, onClick, children }: { active: boolean; 
   );
 }
 
-function CustomerPicker({ customers, onDone }: { customers: Customer[]; onDone: () => void }) {
+function CustomerPicker({ customers, onDone, onAdd }: { customers: Customer[]; onDone: () => void; onAdd: (typed: string) => void }) {
   const { customerId, setCustomerId } = useCartStore();
   const [query, setQuery] = useState("");
   const q = query.trim().toLowerCase();
@@ -223,6 +233,7 @@ function CustomerPicker({ customers, onDone }: { customers: Customer[]; onDone: 
         ))}
         {results.length === 0 && <p className="p-3 text-sm text-muted">No customers found.</p>}
       </div>
+      <Button className="self-start" onClick={() => onAdd(query.trim())}>Add new customer</Button>
     </div>
   );
 }

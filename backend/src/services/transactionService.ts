@@ -1,6 +1,7 @@
 import { localDate } from "../utils/dates";
 import { pool } from "../config/db";
 import { transactionRepository } from "../repositories/transactionRepository";
+import { cashRepository } from "../repositories/cashRepository";
 import { productRepository } from "../repositories/productRepository";
 import { customerRepository } from "../repositories/customerRepository";
 import { inventoryRepository } from "../repositories/inventoryRepository";
@@ -62,13 +63,14 @@ export const transactionService = {
     const conn = await pool.getConnection();
     try {
       await conn.beginTransaction();
+      const cashSessionId = await cashRepository.lockOpenIdTx(conn, input.cashierId);
       const receiptNo = await transactionRepository.nextReceiptNoTx(conn);
       const txId = await transactionRepository.createTx(conn, {
         receiptNo, date, time, cashierId: input.cashierId, cashierName: input.cashierName,
         method: input.method, status: "completed",
         subtotal: totals.subtotal, discount: totals.discount, tax: totals.tax, total: totals.total,
         paid, changeDue: round2(paid - totals.total), customerId: input.customerId, pointsEarned
-      });
+      }, cashSessionId);
       await transactionRepository.insertLinesTx(conn, txId, resolvedLines);
 
       for (const line of resolvedLines) {
@@ -91,7 +93,7 @@ export const transactionService = {
     }
   },
 
-  async refund(id: number): Promise<Transaction> {
+  async refund(id: number, staffId: number): Promise<Transaction> {
     const tx = await transactionRepository.findById(id);
     if (!tx) throw AppError.notFound("Transaction not found.");
     if (tx.status === "refunded") throw AppError.badRequest("Transaction is already refunded.");
@@ -99,7 +101,8 @@ export const transactionService = {
     const conn = await pool.getConnection();
     try {
       await conn.beginTransaction();
-      await transactionRepository.markStatusTx(conn, id, "refunded");
+      const refundSessionId = await cashRepository.lockOpenIdTx(conn, staffId);
+      if (!(await transactionRepository.markRefundedTx(conn, id, refundSessionId))) throw AppError.badRequest("Transaction is already refunded.");
       for (const line of tx.lines) {
         if (!line.productId) continue;
         await productRepository.adjustQtyTx(conn, line.productId, line.qty);

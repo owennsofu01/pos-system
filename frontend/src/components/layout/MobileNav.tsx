@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { NavLink, useLocation } from "react-router-dom";
+import { Link, NavLink, useLocation } from "react-router-dom";
 import { useAuth } from "../../hooks/useAuth";
 import { Button } from "../ui/Button";
 import { Dialog } from "../ui/Dialog";
@@ -52,6 +52,7 @@ export function MobileNav({ cartCount }: { cartCount: number }) {
             <span><span className="font-medium">{staff.name}</span><span className="block text-muted">{capitalize(staff.role)}</span></span>
             <Button onClick={logout}>Sign out</Button>
           </div>
+          <Link to="/change-password" className="btn btn-ghost mt-2 -ml-2.5">Change password</Link>
         </Dialog>
       )}
     </>

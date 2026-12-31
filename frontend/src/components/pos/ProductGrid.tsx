@@ -1,4 +1,4 @@
-import { FormEvent, useMemo, useState } from "react";
+import { FormEvent, ReactNode, useMemo, useState } from "react";
 import { Product } from "../../types/domain";
 import { useCartStore } from "../../store/cartStore";
 import { toast } from "../../store/toastStore";
@@ -13,7 +13,7 @@ import { cn } from "../../utils/cn";
 // Tiles are tinted by category so staff can find a section without reading.
 const TINTS = ["bg-[#e4edf6]", "bg-[#f6ebd9]", "bg-[#e3f0e4]", "bg-[#f5e4e6]", "bg-[#ebe7f4]", "bg-[#dff0f1]"];
 
-export function ProductGrid({ products, currency, lowStock, onAdd }: { products: Product[]; currency: string; lowStock: number; onAdd: (p: Product) => void }) {
+export function ProductGrid({ products, currency, lowStock, onAdd, actions }: { products: Product[]; currency: string; lowStock: number; onAdd: (p: Product) => void; actions?: ReactNode }) {
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("All");
   const lines = useCartStore(s => s.lines);
@@ -37,6 +37,7 @@ export function ProductGrid({ products, currency, lowStock, onAdd }: { products:
     <div className="flex flex-col gap-4">
       <header className="flex flex-wrap items-center gap-3">
         <h1 className="text-2xl mr-auto">New sale</h1>
+        {actions}
         <StockBell className="lg:hidden" />
         <form onSubmit={submit} className="w-full sm:w-80">
           <SearchInput placeholder="Search or scan SKU" value={query} onChange={e => setQuery(e.target.value)} />

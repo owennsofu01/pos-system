@@ -6,6 +6,22 @@ export interface Staff {
   email: string;
   role: Role;
   createdAt: string;
+  mustChangePassword: boolean;
+}
+
+export interface CashSession {
+  id: number;
+  staffId: number;
+  staffName: string;
+  openedAt: string;
+  openingCash: number;
+  // Empty until the till is closed.
+  closedAt: string | null;
+  closedBy: string | null;
+  cashSales: number | null;
+  cashRefunds: number | null;
+  countedCash: number | null;
+  note: string;
 }
 
 export interface Product {

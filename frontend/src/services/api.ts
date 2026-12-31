@@ -17,8 +17,12 @@ api.interceptors.response.use(
   res => res,
   async err => {
     const original = err.config;
-    // A 401 from /auth/* means bad credentials, not an expired session.
-    if (err.response?.status === 401 && !original._retried && !original.url?.startsWith("/auth/")) {
+    // A temporary password has to be replaced before anything else works.
+    if (err.response?.status === 403 && err.response.data?.field === "mustChangePassword") {
+      useAuthStore.setState(s => ({ staff: s.staff && { ...s.staff, mustChangePassword: true } }));
+    }
+    // A 401 from these means bad credentials, not an expired session.
+    if (err.response?.status === 401 && !original._retried && !/^\/auth\/(login|refresh)/.test(original.url ?? "")) {
       original._retried = true;
       refreshing ??= useAuthStore.getState().refreshAccessToken();
       const token = await refreshing;

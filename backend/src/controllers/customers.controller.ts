@@ -4,9 +4,9 @@ import { asyncHandler } from "../utils/asyncHandler";
 import { customerService } from "../services/customerService";
 
 export const customerSchema = z.object({
-  name: z.string().min(1),
-  phone: z.string().default(""),
-  email: z.string().default("")
+  name: z.string().trim().min(1, "Enter the customer’s name.").max(160),
+  phone: z.string().trim().max(40).default(""),
+  email: z.union([z.literal(""), z.string().trim().email("That email address isn’t valid.")]).default("")
 });
 
 export const list = asyncHandler(async (_req: Request, res: Response) => {

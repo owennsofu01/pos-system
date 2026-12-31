@@ -8,6 +8,7 @@ interface AuthState {
   accessToken: string | null;
   refreshToken: string | null;
   login: (email: string, password: string) => Promise<Staff>;
+  changePassword: (current: string, next: string) => Promise<void>;
   logout: () => void;
   refreshAccessToken: () => Promise<string | null>;
 }
@@ -23,6 +24,11 @@ export const useAuthStore = create<AuthState>()(
         const result = await authService.login(email, password);
         set({ staff: result.staff, accessToken: result.accessToken, refreshToken: result.refreshToken });
         return result.staff;
+      },
+
+      async changePassword(current, next) {
+        const { staff, accessToken, refreshToken } = await authService.changePassword(current, next);
+        set({ staff, accessToken, refreshToken });
       },
 
       logout() {

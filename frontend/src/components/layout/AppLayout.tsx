@@ -1,4 +1,4 @@
-import { Outlet } from "react-router-dom";
+import { Navigate, Outlet } from "react-router-dom";
 import { Sidebar } from "./Sidebar";
 import { MobileNav } from "./MobileNav";
 import { StockWatcher } from "../stock/StockAlerts";
@@ -10,6 +10,8 @@ export function AppLayout() {
   const { settings } = useSettings();
   const { staff } = useAuth();
   const cartCount = useCartStore(s => s.lines.reduce((a, l) => a + l.qty, 0));
+
+  if (staff?.mustChangePassword) return <Navigate to="/change-password" replace />;
 
   return (
     <div className="flex min-h-dvh">

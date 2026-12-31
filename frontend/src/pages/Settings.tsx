@@ -1,10 +1,11 @@
 import { FormEvent, ReactNode, useEffect, useState } from "react";
 import { CURRENCIES, EmailSecurity, EmailSettings, Settings, Staff } from "../types/domain";
 import { settingsService } from "../services/settings.service";
-import { staffService } from "../services/staff.service";
+import { NewLogin, staffService } from "../services/staff.service";
 import { useLoad } from "../hooks/useLoad";
 import { useSettingsStore } from "../hooks/useSettings";
 import { refreshStock } from "../store/stockStore";
+import { useAuthStore } from "../store/authStore";
 import { toast } from "../store/toastStore";
 import { errorText } from "../utils/errorText";
 import { capitalize } from "../utils/labels";
@@ -17,6 +18,7 @@ import { Table } from "../components/ui/Table";
 import { Tag } from "../components/ui/Tag";
 import { ErrorState, LoadingRows } from "../components/ui/States";
 import { ConfirmDialog } from "../components/ui/ConfirmDialog";
+import { NewLoginDialog } from "../components/staff/NewLoginDialog";
 import { StaffFormDialog } from "../components/staff/StaffFormDialog";
 
 const SECURITY_OPTIONS: EmailSecurity[] = ["None", "TLS", "SSL"];
@@ -54,6 +56,9 @@ export function SettingsPage() {
   const mail = useDraft<EmailSettings>(settingsService.getEmail, settingsService.updateEmail, "Email settings saved.");
   const staff = useLoad(staffService.list);
   const [addingStaff, setAddingStaff] = useState(false);
+  const [resetting, setResetting] = useState<Staff | null>(null);
+  const [newLogin, setNewLogin] = useState<NewLogin | null>(null);
+  const me = useAuthStore(st => st.staff);
   const [removing, setRemoving] = useState<Staff | null>(null);
   const [testing, setTesting] = useState(false);
 
@@ -131,7 +136,9 @@ export function SettingsPage() {
                     <td className="font-medium">{p.name}</td>
                     <td data-label="Email" className="text-muted"><span className="min-w-0 break-words">{p.email}</span></td>
                     <td data-label="Role"><Tag tone={p.role === "admin" ? "accent" : "neutral"}>{capitalize(p.role)}</Tag></td>
-                    <td className="row-actions text-right"><Button variant="ghost" aria-label={`Remove ${p.name}`} className="!text-danger" onClick={() => setRemoving(p)}>Remove</Button></td>
+                    <td className="row-actions text-right whitespace-nowrap">
+                      {p.id !== me?.id && (p.role !== "admin" || me?.role === "admin") && <Button variant="ghost" aria-label={`Reset password for ${p.name}`} onClick={() => setResetting(p)}>Reset password</Button>}
+                      <Button variant="ghost" aria-label={`Remove ${p.name}`} className="!text-danger" onClick={() => setRemoving(p)}>Remove</Button></td>
                   </tr>
                 ))}
               </tbody>
@@ -140,7 +147,12 @@ export function SettingsPage() {
         </Panel>
       </div>
 
-      {addingStaff && <StaffFormDialog onClose={() => setAddingStaff(false)} onSaved={name => { setAddingStaff(false); toast.success(`${name} added.`); staff.reload(); }} />}
+      {addingStaff && <StaffFormDialog onClose={() => setAddingStaff(false)} onSaved={login => { setAddingStaff(false); setNewLogin(login); staff.reload(); }} />}
+      {newLogin && <NewLoginDialog login={newLogin} onClose={() => setNewLogin(null)} />}
+      {resetting && (
+        <ConfirmDialog title={`Reset ${resetting.name}’s password?`} body="Their current password stops working, and you’ll get a temporary one to give them." confirmLabel="Reset password"
+          run={async () => { setNewLogin(await staffService.resetPassword(resetting.id)); staff.reload(); }} onClose={() => setResetting(null)} />
+      )}
       {removing && (
         <ConfirmDialog title={`Remove ${removing.name}?`} body="They won’t be able to sign in any more." confirmLabel="Remove"
           run={async () => { await staffService.remove(removing.id); toast.success(`${removing.name} removed.`); staff.reload(); }} onClose={() => setRemoving(null)} />

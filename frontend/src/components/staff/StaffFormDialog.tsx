@@ -1,6 +1,6 @@
 import { FormEvent, useState } from "react";
 import { Role } from "../../types/domain";
-import { staffService } from "../../services/staff.service";
+import { NewLogin, staffService } from "../../services/staff.service";
 import { errorText } from "../../utils/errorText";
 import { capitalize } from "../../utils/labels";
 import { Dialog } from "../ui/Dialog";
@@ -10,7 +10,7 @@ import { ChoiceChips } from "../ui/ChoiceChips";
 
 const ROLES: Role[] = ["admin", "manager", "cashier", "viewer"];
 
-export function StaffFormDialog({ onClose, onSaved }: { onClose: () => void; onSaved: (name: string) => void }) {
+export function StaffFormDialog({ onClose, onSaved }: { onClose: () => void; onSaved: (login: NewLogin) => void }) {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [role, setRole] = useState<Role>("cashier");
@@ -22,8 +22,7 @@ export function StaffFormDialog({ onClose, onSaved }: { onClose: () => void; onS
     setError("");
     setBusy(true);
     try {
-      await staffService.create({ name: name.trim(), email, role });
-      onSaved(name.trim());
+      onSaved(await staffService.create({ name: name.trim(), email, role }));
     } catch (err) {
       setError(errorText(err));
       setBusy(false);

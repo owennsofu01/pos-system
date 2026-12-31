@@ -15,20 +15,24 @@ export function Dialog({ title, onClose, children, width = 440 }: { title: strin
     const opener = document.activeElement as HTMLElement | null;
     const el = box.current!;
     (el.querySelector<HTMLElement>("[data-autofocus]") ?? el).focus();
+    // On the document, because focus drops out of the dialog when the focused
+    // button is disabled during a save.
     const onKey = (e: KeyboardEvent) => {
+      if (Array.from(document.querySelectorAll("[role=dialog]")).pop() !== el) return;
       if (e.key === "Escape") { e.stopPropagation(); close.current(); return; }
       if (e.key !== "Tab") return;
       const items = Array.from(el.querySelectorAll<HTMLElement>(FOCUSABLE));
       const first = items[0], last = items[items.length - 1];
       const at = document.activeElement;
-      if (e.shiftKey && (at === first || at === el)) { e.preventDefault(); last?.focus(); }
+      if (!el.contains(at)) { e.preventDefault(); first?.focus(); }
+      else if (e.shiftKey && (at === first || at === el)) { e.preventDefault(); last?.focus(); }
       else if (!e.shiftKey && at === last) { e.preventDefault(); first?.focus(); }
     };
-    el.addEventListener("keydown", onKey);
+    document.addEventListener("keydown", onKey);
     const overflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     return () => {
-      el.removeEventListener("keydown", onKey);
+      document.removeEventListener("keydown", onKey);
       document.body.style.overflow = overflow;
       opener?.focus();
     };
