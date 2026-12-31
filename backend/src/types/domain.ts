@@ -130,6 +130,7 @@ export const CURRENCIES = [
   { code: "GHS", symbol: "₵", space: false, quick: [50, 100, 200] },
   { code: "KES", symbol: "KSh", space: true, quick: [500, 1000, 5000] },
   { code: "ZAR", symbol: "R", space: false, quick: [100, 200, 500] },
+  { code: "ZMW", symbol: "K", space: false, quick: [50, 100, 200] },
   { code: "INR", symbol: "₹", space: false, quick: [500, 1000, 2000] },
   { code: "JPY", symbol: "¥", space: false, quick: [1000, 5000, 10000] },
   { code: "CAD", symbol: "C$", space: false, quick: [20, 50, 100] },
