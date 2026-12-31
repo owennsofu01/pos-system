@@ -20,7 +20,10 @@ export const env = {
     // DB_SSL_CA optionally holds the provider's CA certificate (PEM text).
     ssl: /^(1|true|yes)$/i.test(process.env.DB_SSL ?? "")
       ? { minVersion: "TLSv1.2", rejectUnauthorized: true, ...(process.env.DB_SSL_CA ? { ca: process.env.DB_SSL_CA.replace(/\\n/g, "\n") } : {}) }
-      : undefined
+      : undefined,
+    // Without TLS, MySQL 8 sends a key the driver can't verify. That's fine on
+    // this machine, where nobody sits in between; anywhere else, use DB_SSL.
+    allowPublicKeyRetrieval: ["localhost", "127.0.0.1", "::1"].includes(process.env.DB_HOST ?? "localhost")
   },
   // Optional: without a key only the AI features are unavailable.
   groq: {

@@ -14,6 +14,7 @@ export async function runMigrations() {
     password: env.db.password,
     database: env.db.database,
     ssl: env.db.ssl,
+    allowPublicKeyRetrieval: env.db.allowPublicKeyRetrieval,
     multipleStatements: true
   });
 
