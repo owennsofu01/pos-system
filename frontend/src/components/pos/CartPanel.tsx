@@ -13,6 +13,7 @@ import { Field, Input, SearchInput } from "../ui/Input";
 import { Icon } from "../ui/Icon";
 import { EmptyState } from "../ui/States";
 import { cn } from "../../utils/cn";
+import { Notice } from "../ui/Notice";
 
 const METHODS: PaymentMethod[] = ["cash", "card", "mobile_money"];
 type Drawer = "customer" | "discount" | "manual" | null;
@@ -168,7 +169,7 @@ export function CartPanel({ open, onClose, products, customers, settings, onChar
         <div role="group" aria-label="Payment method" className="grid grid-cols-3 gap-1 p-1 rounded-lg bg-bg">
           {METHODS.map(m => (
             <button key={m} type="button" aria-pressed={cart.method === m} onClick={() => cart.setMethod(m)}
-              className={cn("min-h-10 px-1 rounded-md text-sm font-semibold transition-colors", cart.method === m ? "bg-ink text-white" : "text-ink hover:bg-divider/60")}>
+              className={cn("min-h-10 px-1 rounded-md border text-sm font-semibold transition-colors", cart.method === m ? "selected" : "border-transparent text-ink hover:bg-divider/60")}>
               {METHOD_LABELS[m]}
             </button>
           ))}
@@ -190,7 +191,7 @@ export function CartPanel({ open, onClose, products, customers, settings, onChar
           </div>
         )}
 
-        {error && <p role="alert" className="px-3 py-2 rounded-md text-sm bg-danger-100 text-danger">{error}</p>}
+        {error && <Notice>{error}</Notice>}
 
         <Button variant="primary" className="!min-h-[52px] text-lg" disabled={empty || short} loading={busy} onClick={charge}>
           {busy ? "Charging…" : empty ? "Charge" : `Charge ${money(totals.total)}`}
@@ -207,7 +208,7 @@ function Row({ label, value }: { label: string; value: string }) {
 function DrawerButton({ active, filled, onClick, children }: { active: boolean; filled?: boolean; onClick: () => void; children: string }) {
   return (
     <button type="button" aria-expanded={active} onClick={onClick}
-      className={cn("btn flex-1 min-w-0 !px-2", active ? "bg-ink text-white" : filled ? "bg-accent-100 text-accent-700 border-accent-300" : "btn-secondary")}>
+      className={cn("btn flex-1 min-w-0 !px-2", active ? "selected" : filled ? "bg-surface text-accent border-accent-300 hover:bg-bg" : "btn-secondary")}>
       <span className="truncate">{children}</span>
     </button>
   );

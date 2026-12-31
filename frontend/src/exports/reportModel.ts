@@ -1,3 +1,4 @@
+import { palette } from "../theme";
 import { RangeReport, Settings } from "../types/domain";
 import { currencyFor } from "../utils/money";
 
@@ -50,4 +51,9 @@ export const SUMMARY_NOTE = "Written by AI from the figures in this report.";
 
 export const totalOf = (t: ReportTable, col: number) => Math.round(t.rows.reduce((a, r) => a + Number(r[col]), 0) * 100) / 100;
 
-export const COLORS = { ink: "14211F", muted: "53615E", accent: "17605C", tint: "E3EFED", line: "D3DAD8", bar: "9CC6C0" };
+// Office files want colours without the #.
+const hex = (c: string) => c.slice(1).toUpperCase();
+export const COLORS = {
+  ink: hex(palette.ink), muted: hex(palette.muted.DEFAULT), accent: hex(palette.accent.DEFAULT), tint: hex(palette.accent[100]),
+  line: hex(palette.divider.DEFAULT), bar: hex(palette.accent[300]), white: hex(palette.surface)
+};

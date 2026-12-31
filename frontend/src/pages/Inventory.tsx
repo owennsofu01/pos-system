@@ -55,7 +55,7 @@ export function InventoryPage() {
 
   return (
     <Page title="Inventory" actions={<>
-      {(low.length > 0 || lowOnly) && <button type="button" onClick={() => setParams(lowOnly ? {} : { low: "1" }, { replace: true })} className={cn("btn", lowOnly ? "bg-ink text-white" : "bg-warn-100 text-warn")}>
+      {(low.length > 0 || lowOnly) && <button type="button" onClick={() => setParams(lowOnly ? {} : { low: "1" }, { replace: true })} className={cn("btn", lowOnly ? "selected" : "bg-warn-100 text-warn")}>
         {lowOnly ? "Show all products" : `${plural(low.length, "product")} running low`}
       </button>}
       <Button variant="primary" disabled={!stock.data} onClick={() => setReceiving(true)}>Receive stock</Button>

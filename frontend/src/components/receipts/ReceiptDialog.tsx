@@ -7,6 +7,7 @@ import { settingsService } from "../../services/settings.service";
 import { Dialog } from "../ui/Dialog";
 import { Button } from "../ui/Button";
 import { Input } from "../ui/Input";
+import { Notice } from "../ui/Notice";
 
 export function ReceiptDialog({ tx, settings, customers, onClose, justCharged }: {
   tx: Transaction; settings: Settings; customers: Customer[]; onClose: () => void; justCharged?: boolean;
@@ -62,7 +63,7 @@ export function ReceiptDialog({ tx, settings, customers, onClose, justCharged }:
         <Input type="email" required aria-label="Email receipt to" placeholder="Email receipt to" value={emailTo} onChange={e => setEmailTo(e.target.value)} />
         <Button type="submit" loading={sending}>Send</Button>
       </form>
-      {result && <p role="status" className={`mt-2 text-sm ${result.ok ? "text-good" : "text-danger"}`}>{result.message}</p>}
+      {result && <Notice tone={result.ok ? "good" : "danger"} className="mt-2">{result.message}</Notice>}
       <div className="grid grid-cols-2 gap-2 mt-3">
         <Button onClick={() => window.print()}>Print</Button>
         <Button variant="primary" data-autofocus onClick={onClose}>{justCharged ? "New sale" : "Done"}</Button>

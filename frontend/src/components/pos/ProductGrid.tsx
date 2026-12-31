@@ -6,12 +6,10 @@ import { StockBell } from "../stock/StockAlerts";
 import { SearchInput } from "../ui/Input";
 import { ChoiceChips } from "../ui/ChoiceChips";
 import { EmptyState } from "../ui/States";
+import { Tag } from "../ui/Tag";
 import { Button } from "../ui/Button";
 import { formatMoney } from "../../utils/money";
 import { cn } from "../../utils/cn";
-
-// Tiles are tinted by category so staff can find a section without reading.
-const TINTS = ["bg-[#e4edf6]", "bg-[#f6ebd9]", "bg-[#e3f0e4]", "bg-[#f5e4e6]", "bg-[#ebe7f4]", "bg-[#dff0f1]"];
 
 export function ProductGrid({ products, currency, lowStock, onAdd, actions }: { products: Product[]; currency: string; lowStock: number; onAdd: (p: Product) => void; actions?: ReactNode }) {
   const [query, setQuery] = useState("");
@@ -62,16 +60,16 @@ export function ProductGrid({ products, currency, lowStock, onAdd, actions }: { 
                 disabled={out}
                 onClick={() => onAdd(p)}
                 className={cn(
-                  "relative flex flex-col min-h-[124px] p-3.5 rounded-lg text-left border-2 transition",
-                  out ? "bg-transparent border-divider text-muted cursor-not-allowed" : cn(TINTS[categories.indexOf(p.category) % TINTS.length], "active:scale-[0.97]"),
-                  !out && (inCart ? "border-accent" : "border-transparent hover:border-accent-300")
+                  "relative flex flex-col min-h-[124px] p-3.5 rounded-lg text-left border transition",
+                  out ? "bg-transparent border-divider text-muted cursor-not-allowed" : "active:scale-[0.97]",
+                  !out && (inCart ? "bg-accent-100 border-accent" : "bg-surface border-divider hover:border-accent")
                 )}
               >
                 <span className={cn("font-semibold leading-snug", inCart > 0 && "pr-7")}>{p.name}</span>
-                <span className="text-xs text-muted mt-0.5">{p.sku}</span>
+                <span className="text-xs text-muted mt-0.5">{p.category} · {p.sku}</span>
                 <span className="mt-auto pt-3 flex items-end justify-between gap-2">
                   <span className="text-lg leading-none font-semibold">{formatMoney(p.price, currency)}</span>
-                  {(out || p.qty <= lowStock) && <span className={cn("text-xs font-medium", !out && "text-warn")}>{out ? "Out of stock" : `${p.qty} left`}</span>}
+                  {(out || p.qty <= lowStock) && <Tag tone={out ? "danger" : "warn"}>{out ? "Out of stock" : `${p.qty} left`}</Tag>}
                 </span>
                 {inCart > 0 && <span key={inCart} aria-label={`${inCart} in cart`} className="absolute top-2 right-2 min-w-6 px-1.5 text-center text-xs leading-6 font-bold rounded-full bg-accent text-white animate-rise">{inCart}</span>}
               </button>

@@ -27,7 +27,7 @@ export async function reportToWord(m: ReportModel, currencyCode: string): Promis
       shading: style === "body" ? undefined : { type: ShadingType.CLEAR, color: "auto", fill: style === "head" ? COLORS.accent : COLORS.tint },
       children: [new Paragraph({
         alignment: kind === "text" ? AlignmentType.LEFT : AlignmentType.RIGHT,
-        children: [new TextRun({ font: FONT, text, bold: style !== "body", color: style === "head" ? "FFFFFF" : COLORS.ink })]
+        children: [new TextRun({ font: FONT, text, bold: style !== "body", color: style === "head" ? COLORS.white : COLORS.ink })]
       })]
     });
   }
@@ -122,7 +122,7 @@ async function drawChart(t: ReportTable, label: (v: number) => string): Promise<
   canvas.height = H * scale;
   const g = canvas.getContext("2d")!;
   g.scale(scale, scale);
-  g.fillStyle = "#fff";
+  g.fillStyle = `#${COLORS.white}`;
   g.fillRect(0, 0, W, H);
   g.textAlign = "center";
   g.font = "12px Arial, sans-serif";

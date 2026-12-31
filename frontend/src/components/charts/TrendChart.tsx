@@ -54,7 +54,7 @@ export function TrendChart({ points, format, height = 260 }: { points: TrendPoin
     <div>
       <div className="flex flex-wrap gap-x-5 gap-y-1 mb-2 text-sm text-muted">
         <span className="flex items-center gap-2"><span className="w-5 h-0.5 bg-accent" />This period</span>
-        <span className="flex items-center gap-2"><span className="w-5 h-0.5 bg-[#9aa6a3]" />Period before</span>
+        <span className="flex items-center gap-2"><span className="w-5 h-0.5 bg-divider-strong" />Period before</span>
       </div>
       <div ref={box} tabIndex={0} role="group" aria-label="Sales over time. Use the left and right arrow keys to read each point."
         className="relative touch-pan-y rounded-md" style={{ height }}
@@ -70,19 +70,19 @@ export function TrendChart({ points, format, height = 260 }: { points: TrendPoin
             {points.map((p, i) => (last - i) % every === 0 && (
               <text key={i} x={x(i)} y={height - 6} textAnchor={i === last ? "end" : i === 0 ? "start" : "middle"} className="fill-muted">{shortLabel(p.label)}</text>
             ))}
-            <path d={line(p => p.previousValue)} fill="none" stroke="#9aa6a3" strokeWidth={2} strokeLinejoin="round" className="animate-fade" />
+            <path d={line(p => p.previousValue)} fill="none" strokeWidth={2} strokeLinejoin="round" className="stroke-divider-strong animate-fade" />
             <path d={`${line(p => p.value)}L${x(last)} ${y(0)}L${x(0)} ${y(0)}Z`} className="fill-accent/10 animate-fade" style={{ animationDelay: "700ms" }} />
             <path d={line(p => p.value)} pathLength={1} strokeDasharray={1} fill="none" strokeWidth={2} strokeLinejoin="round" className="stroke-accent animate-draw" />
             {at !== null && <line x1={x(at)} x2={x(at)} y1={PAD.top} y2={y(0)} className="stroke-muted" strokeWidth={1} />}
-            {point && <circle cx={x(at!)} cy={y(point.previousValue)} r={4} fill="#9aa6a3" stroke="#fff" strokeWidth={2} />}
-            <circle cx={x(at ?? last)} cy={y(points[at ?? last].value)} r={5} className="fill-accent animate-fade" style={{ animationDelay: "1000ms" }} stroke="#fff" strokeWidth={2} />
+            {point && <circle cx={x(at!)} cy={y(point.previousValue)} r={4} className="fill-divider-strong stroke-surface" strokeWidth={2} />}
+            <circle cx={x(at ?? last)} cy={y(points[at ?? last].value)} r={5} className="fill-accent stroke-surface animate-fade" style={{ animationDelay: "1000ms" }} strokeWidth={2} />
           </svg>
         )}
         {point && (
           <Tooltip x={(x(at!) / width) * 100} top={8}>
             <div className="flex items-center gap-2"><span className="w-3 h-0.5 bg-accent-300" /><strong>{format(point.value)}</strong></div>
             <div className="text-white/75 mb-1">{point.label}</div>
-            <div className="flex items-center gap-2"><span className="w-3 h-0.5 bg-[#9aa6a3]" /><strong>{format(point.previousValue)}</strong></div>
+            <div className="flex items-center gap-2"><span className="w-3 h-0.5 bg-divider-strong" /><strong>{format(point.previousValue)}</strong></div>
             <div className="text-white/75">{point.previousLabel}</div>
           </Tooltip>
         )}

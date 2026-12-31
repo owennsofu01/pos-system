@@ -10,6 +10,7 @@ import { Page } from "../components/ui/Page";
 import { Panel } from "../components/ui/Panel";
 import { EmptyState, ErrorState, LoadingRows } from "../components/ui/States";
 import { ColumnChart } from "../components/charts/ColumnChart";
+import { PaymentSplit } from "../components/charts/PaymentSplit";
 import { ShareBars } from "../components/charts/ShareBars";
 import { Table } from "../components/ui/Table";
 import { Tag } from "../components/ui/Tag";
@@ -57,7 +58,7 @@ export function DashboardPage() {
           </div>
         </Panel>
         <Panel heading="Payment methods">
-          <div className="px-4 sm:px-5 pb-5"><ShareBars rows={report.paymentBreakdown.map(b => ({ label: b.label, value: money(b.amount), share: b.share }))} /></div>
+          <div className="px-4 sm:px-5 pb-5">{report.revenue > 0 ? <PaymentSplit payments={report.paymentBreakdown} format={money} /> : <p className="text-sm text-muted">No sales yet today.</p>}</div>
         </Panel>
         <Panel heading="Top sellers" className="md:col-span-2 xl:col-span-1">
           {report.topSellers.length ? (

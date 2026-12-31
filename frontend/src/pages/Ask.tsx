@@ -8,6 +8,7 @@ import { Button } from "../components/ui/Button";
 import { Page } from "../components/ui/Page";
 import { Panel } from "../components/ui/Panel";
 import { cn } from "../utils/cn";
+import { Notice } from "../components/ui/Notice";
 
 const EXAMPLES = ["What should I reorder?", "What sold best this month?", "How does this week compare with last week?", "Which products aren’t selling?"];
 
@@ -58,7 +59,7 @@ export function AskPage() {
             <p key={i} className={cn("max-w-[90%] md:max-w-[70ch] px-3.5 py-2 rounded-lg whitespace-pre-line break-words", m.role === "user" ? "self-end bg-accent text-white" : "self-start bg-bg")}>{m.content}</p>
           ))}
           {busy && <p className="self-start px-3.5 py-2 rounded-lg bg-bg text-muted animate-pulse">Checking your figures…</p>}
-          {error && <p role="alert" className="px-3.5 py-2 rounded-lg text-sm bg-danger-100 text-danger">{error}</p>}
+          {error && <Notice>{error}</Notice>}
         </div>
         <div className="flex-none p-3 border-t border-divider">
           <form onSubmit={(e: FormEvent) => { e.preventDefault(); void ask(draft); }} className="flex gap-2">

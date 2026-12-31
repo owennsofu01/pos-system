@@ -15,6 +15,7 @@ import { Panel } from "../components/ui/Panel";
 import { EmptyState, ErrorState, LoadingRows } from "../components/ui/States";
 import { Table } from "../components/ui/Table";
 import { Tag } from "../components/ui/Tag";
+import { Notice } from "../components/ui/Notice";
 
 const expected = (s: CashSession) => s.openingCash + (s.cashSales ?? 0) - (s.cashRefunds ?? 0);
 const difference = (s: CashSession) => Math.round(((s.countedCash ?? 0) - expected(s)) * 100) / 100;
@@ -154,7 +155,7 @@ function CloseTillDialog({ session, own, money, onClosed, onClose }: {
           <Input data-autofocus type="number" inputMode="decimal" min={0} step="0.01" required placeholder="0.00" value={counted} onChange={e => setCounted(e.target.value)} />
         </Field>
         <Field label="Note (optional)"><Input maxLength={300} value={note} onChange={e => setNote(e.target.value)} /></Field>
-        {error && <p role="alert" className="text-sm text-danger">{error}</p>}
+        {error && <Notice>{error}</Notice>}
         <p className="text-sm text-muted">You can’t change the count after closing.</p>
         <div className="flex justify-end gap-2">
           <Button onClick={onClose} disabled={busy}>Cancel</Button>

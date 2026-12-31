@@ -6,6 +6,7 @@ import { refundAmount, refundable } from "../../utils/refund";
 import { Dialog } from "../ui/Dialog";
 import { Button } from "../ui/Button";
 import { Field, Input } from "../ui/Input";
+import { Notice } from "../ui/Notice";
 
 export function RefundDialog({ tx, money, onClose, onDone }: { tx: Transaction; money: (n: number) => string; onClose: () => void; onDone: (amount: number) => void }) {
   const lines = tx.lines.filter(l => refundable(l) > 0);
@@ -64,7 +65,7 @@ export function RefundDialog({ tx, money, onClose, onDone }: { tx: Transaction; 
       {!restock && <p className="mb-2 text-[13px] text-muted">Use this for damaged or used items that can’t be sold again.</p>}
       <Field label="Reason (optional)"><Input maxLength={200} value={note} onChange={e => setNote(e.target.value)} /></Field>
       {(tx.discount > 0 || tx.tax > 0) && chosen.length > 0 && <p className="mt-3 text-[13px] text-muted">The refund includes its share of tax and any discount.</p>}
-      {error && <p role="alert" className="mt-3 text-sm text-danger">{error}</p>}
+      {error && <Notice className="mt-3">{error}</Notice>}
       <div className="flex justify-end gap-2 mt-5">
         <Button data-autofocus onClick={onClose} disabled={busy}>Cancel</Button>
         <Button variant="danger" onClick={refund} loading={busy} disabled={chosen.length === 0}>{chosen.length ? `Refund ${money(amount)}` : "Refund"}</Button>

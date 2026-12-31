@@ -20,7 +20,7 @@ export function ChoiceChips<T extends string>({ label, options, value, onChange,
           onClick={() => onChange(opt)}
           className={cn(
             "btn flex-none",
-            opt === value ? "bg-ink text-white" : "btn-secondary"
+            opt === value ? "selected" : "btn-secondary"
           )}
         >
           {labelFor ? labelFor(opt) : opt}

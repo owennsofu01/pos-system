@@ -14,6 +14,7 @@ import { Dialog } from "../ui/Dialog";
 import { Icon } from "../ui/Icon";
 import { Tag } from "../ui/Tag";
 import { EmptyState } from "../ui/States";
+import { Notice } from "../ui/Notice";
 
 const CHECK_EVERY_MS = 60_000;
 
@@ -67,7 +68,7 @@ function AlertsDialog({ alerts, canOrder, onClose }: { alerts: Product[]; canOrd
           ))}
         </ul>
       )}
-      {error && <p role="alert" className="mt-3 text-sm text-danger">Order suggestions didn’t load. {error}</p>}
+      {error && <Notice className="mt-3">Order suggestions didn’t load. {error}</Notice>}
       {advice && <div className="mt-3 px-3.5 py-2.5 rounded-lg bg-bg text-sm"><p className="whitespace-pre-line">{advice}</p><p className="mt-1 text-muted">Written by AI.</p></div>}
       {rows.length > 0 && canOrder && (
         <div className="grid grid-cols-2 gap-2 mt-4">

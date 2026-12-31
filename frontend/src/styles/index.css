@@ -31,14 +31,16 @@
   .btn-ghost { @apply text-accent px-2.5; }
   .btn-ghost:hover:not(:disabled) { @apply bg-accent-100; }
   .btn-ghost:active:not(:disabled) { @apply bg-accent-200; }
+  /* Whatever is currently chosen: filters, tabs, payment method. */
+  .selected { @apply bg-accent-100 text-accent-700 border-accent; }
   .btn-danger { @apply bg-danger text-white; }
   .btn-danger:hover:not(:disabled) { @apply bg-danger-700; }
 
   .input {
     @apply block w-full min-h-10 px-3 py-2 text-base sm:text-sm text-ink rounded-md border border-divider bg-surface transition-colors;
   }
-  .input::placeholder { color: #6b7976; }
-  .input:hover { border-color: #97a5a1; }
+  .input::placeholder { @apply text-muted-light; }
+  .input:hover { @apply border-divider-strong; }
   .input:focus-visible { @apply border-accent; outline-offset: -1px; }
   .input[aria-invalid="true"] { @apply border-danger; }
   textarea.input { min-height: 84px; resize: vertical; }

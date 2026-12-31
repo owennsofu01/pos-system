@@ -13,7 +13,7 @@ export function hoursShown(hours: Analytics["hours"]) {
   return Array.from({ length: last - first + 1 }, (_, i) => first + i);
 }
 
-const STEPS = ["bg-bg", "bg-accent-200", "bg-accent-300", "bg-[#4f938d]", "bg-accent", "bg-accent-800"];
+const STEPS = ["bg-bg", "bg-accent-200", "bg-accent-300", "bg-accent-400", "bg-accent", "bg-accent-800"];
 
 export function BusyHours({ hours, large }: { hours: Analytics["hours"]; large?: boolean }) {
   const [on, setOn] = useState<{ day: number; hour: number } | null>(null);

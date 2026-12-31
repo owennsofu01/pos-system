@@ -21,6 +21,7 @@ import { computeTotals } from "../utils/pricing";
 import { formatMoney } from "../utils/money";
 import { plural } from "../utils/labels";
 import { cn } from "../utils/cn";
+import { Notice } from "../components/ui/Notice";
 
 export function PosPage() {
   const { settings } = useSettings();
@@ -48,10 +49,10 @@ export function PosPage() {
     <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_360px] xl:grid-cols-[minmax(0,1fr)_400px]">
       <div className={cn("px-4 sm:px-6 py-5 lg:py-7", count > 0 && "pb-24 lg:pb-7")}>
         {!till.loading && !till.error && !till.data && (
-          <p className="mb-4 px-4 py-2 rounded-lg bg-warn-100 text-sm flex flex-wrap items-center justify-between gap-x-4">
+          <Notice tone="warn" className="mb-4 !py-1 flex flex-wrap items-center justify-between gap-x-4">
             Your till isn’t open, so cash sales won’t be in your cash-up.
             <Link to="/cash-up" className="font-semibold min-h-10 inline-flex items-center underline">Open till</Link>
-          </p>
+          </Notice>
         )}
         {products.data ? (
           <ProductGrid products={products.data} currency={settings.currency} lowStock={settings.lowStockThreshold} onAdd={add}

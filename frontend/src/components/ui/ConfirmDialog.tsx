@@ -2,6 +2,7 @@ import { ReactNode, useState } from "react";
 import { Dialog } from "./Dialog";
 import { Button } from "./Button";
 import { errorText } from "../../utils/errorText";
+import { Notice } from "./Notice";
 
 export interface Confirmation { title: string; body: ReactNode; confirmLabel: string; run: () => Promise<void> }
 
@@ -20,7 +21,7 @@ export function ConfirmDialog({ title, body, confirmLabel, run, onClose }: Confi
   return (
     <Dialog title={title} onClose={() => !busy && onClose()} width={420}>
       <div className="text-sm text-muted">{body}</div>
-      {error && <p role="alert" className="mt-3 text-sm text-danger">{error}</p>}
+      {error && <Notice className="mt-3">{error}</Notice>}
       <div className="flex justify-end gap-2 mt-5">
         <Button data-autofocus onClick={onClose} disabled={busy}>Cancel</Button>
         <Button variant="danger" onClick={confirm} loading={busy}>{confirmLabel}</Button>

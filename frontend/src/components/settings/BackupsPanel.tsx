@@ -9,6 +9,7 @@ import { Table } from "../ui/Table";
 import { Button } from "../ui/Button";
 import { EmptyState, ErrorState, LoadingRows } from "../ui/States";
 import { BackupReason } from "../../types/domain";
+import { Notice } from "../ui/Notice";
 
 const REASONS: Record<BackupReason, string> = { daily: "Daily", manual: "Made by hand", update: "Before an update", restore: "Before a restore" };
 const size = (bytes: number) => (bytes < 1_000_000 ? `${Math.max(1, Math.round(bytes / 1000))} KB` : `${(bytes / 1_000_000).toFixed(1)} MB`);
@@ -32,7 +33,7 @@ export function BackupsPanel() {
         <div className="px-4 sm:px-5 pb-3 text-sm text-muted">
           <p>Everything is backed up once a day while the system is running. The last 30 daily backups are kept.</p>
           <p className="mt-1">Saved in <span className="break-all">{data.folder}</span>. Download one now and then to a flash drive or online storage, in case this computer is lost. Backups hold customer details, so keep them private.</p>
-          {data.lastError && <p role="alert" className="mt-2 text-danger">The last backup failed: {data.lastError}</p>}
+          {data.lastError && <Notice className="mt-2">The last backup failed: {data.lastError}</Notice>}
         </div>
         {files.length === 0 ? <EmptyState title="No backups yet" /> : (
           <Table stack>

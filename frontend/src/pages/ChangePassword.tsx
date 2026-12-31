@@ -5,6 +5,7 @@ import { toast } from "../store/toastStore";
 import { errorText } from "../utils/errorText";
 import { Button } from "../components/ui/Button";
 import { Field, Input } from "../components/ui/Input";
+import { Notice } from "../components/ui/Notice";
 
 export function ChangePasswordPage() {
   const { staff, changePassword, logout } = useAuthStore();
@@ -46,7 +47,7 @@ export function ChangePasswordPage() {
           <Field label="New password" hint="At least 8 characters"><Input type={type} autoComplete="new-password" required minLength={8} maxLength={72} value={next} onChange={e => setNext(e.target.value)} /></Field>
           <Field label="New password again"><Input type={type} autoComplete="new-password" required value={again} onChange={e => setAgain(e.target.value)} /></Field>
           <label className="inline-flex items-center gap-2 -mt-1 min-h-8 text-sm"><input type="checkbox" checked={show} onChange={e => setShow(e.target.checked)} />Show passwords</label>
-          {error && <p role="alert" className="px-3 py-2 rounded-md text-sm bg-danger-100 text-danger">{error}</p>}
+          {error && <Notice>{error}</Notice>}
           <Button type="submit" variant="primary" className="!min-h-12 text-base" loading={busy}>Save password</Button>
           <Button variant="ghost" onClick={() => (required ? logout() : navigate(-1))}>{required ? "Sign out" : "Cancel"}</Button>
         </form>

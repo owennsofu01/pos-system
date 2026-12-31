@@ -41,7 +41,7 @@ export async function reportToExcel(m: ReportModel, currencyCode: string): Promi
     head.height = 22;
     t.columns.forEach((col, i) => {
       const cell = head.getCell(i + 1);
-      cell.font = { name: FONT, size: 11, bold: true, color: argb("FFFFFF") };
+      cell.font = { name: FONT, size: 11, bold: true, color: argb(COLORS.white) };
       cell.fill = fill(COLORS.accent);
       cell.alignment = { vertical: "middle", horizontal: col.kind === "text" ? "left" : "right" };
     });

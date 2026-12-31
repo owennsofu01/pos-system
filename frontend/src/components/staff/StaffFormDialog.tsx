@@ -8,6 +8,7 @@ import { Dialog } from "../ui/Dialog";
 import { Field, Input } from "../ui/Input";
 import { Button } from "../ui/Button";
 import { ChoiceChips } from "../ui/ChoiceChips";
+import { Notice } from "../ui/Notice";
 
 const ALL_ROLES: Role[] = ["admin", "manager", "cashier", "viewer"];
 
@@ -41,7 +42,7 @@ export function StaffFormDialog({ onClose, onSaved }: { onClose: () => void; onS
           <div className="text-sm font-medium mb-1">Role</div>
           <ChoiceChips label="Role" options={roles} value={role} onChange={setRole} labelFor={capitalize} />
         </div>
-        {error && <p role="alert" className="text-sm text-danger">{error}</p>}
+        {error && <Notice>{error}</Notice>}
         <div className="flex justify-end gap-2">
           <Button onClick={onClose}>Cancel</Button>
           <Button type="submit" variant="primary" loading={busy}>Add staff</Button>

@@ -7,6 +7,7 @@ import { Dialog } from "../ui/Dialog";
 import { Button } from "../ui/Button";
 import { Field, Input, SearchInput } from "../ui/Input";
 import { Icon } from "../ui/Icon";
+import { Notice } from "../ui/Notice";
 
 export interface DeliveryDraft { supplier: string; reference: string; lines: Array<{ productId: number; name: string; qty: string; cost: string }> }
 export const EMPTY_DELIVERY: DeliveryDraft = { supplier: "", reference: "", lines: [] };
@@ -78,7 +79,7 @@ export function ReceiveStockDialog({ products, draft, setDraft, money, onClose, 
           <Field label="Invoice number (optional)"><Input maxLength={80} value={draft.reference} onChange={e => setDraft({ ...draft, reference: e.target.value })} /></Field>
         </div>
         <p className="mt-3 text-[13px] text-muted">Each product’s cost becomes the average of what you had and what arrived.</p>
-        {error && <p role="alert" className="mt-3 text-sm text-danger">{error}</p>}
+        {error && <Notice className="mt-3">{error}</Notice>}
         <div className="flex flex-wrap items-center justify-end gap-2 mt-5">
           {units > 0 && <span className="mr-auto text-sm">{plural(units, "item")}, <b>{money(total)}</b></span>}
           <Button onClick={onClose} disabled={busy}>Cancel</Button>

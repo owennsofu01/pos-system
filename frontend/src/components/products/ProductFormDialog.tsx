@@ -5,6 +5,7 @@ import { errorText } from "../../utils/errorText";
 import { Dialog } from "../ui/Dialog";
 import { Field, Input } from "../ui/Input";
 import { Button } from "../ui/Button";
+import { Notice } from "../ui/Notice";
 
 export interface ProductFormValue {
   id: number | null; name: string; sku: string; category: string; price: string; cost: string; qty: string;
@@ -47,7 +48,7 @@ export function ProductFormDialog({ initial, onClose, onSaved }: { initial: Prod
         <Field label="Cost"><Input type="number" inputMode="decimal" min={0} step="any" value={form.cost} onChange={set("cost")} /></Field>
         <Field label="Price"><Input type="number" inputMode="decimal" min={0} step={0.01} value={form.price} onChange={set("price")} /></Field>
         <Field label="In stock"><Input type="number" inputMode="numeric" min={0} value={form.qty} onChange={set("qty")} /></Field>
-        {error && <p role="alert" className="col-span-2 text-sm text-danger">{error}</p>}
+        {error && <Notice className="col-span-2">{error}</Notice>}
         <div className="col-span-2 flex justify-end gap-2">
           <Button onClick={onClose}>Cancel</Button>
           <Button type="submit" variant="primary" loading={busy}>Save product</Button>

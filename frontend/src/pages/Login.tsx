@@ -5,6 +5,7 @@ import { useSettings } from "../hooks/useSettings";
 import { errorText } from "../utils/errorText";
 import { Button } from "../components/ui/Button";
 import { Field, Input } from "../components/ui/Input";
+import { Notice } from "../components/ui/Notice";
 
 export function LoginPage() {
   const staff = useAuthStore(s => s.staff);
@@ -45,7 +46,7 @@ export function LoginPage() {
                 <Field label="Password"><Input type={showPassword ? "text" : "password"} autoComplete="current-password" required value={password} onChange={e => setPassword(e.target.value)} /></Field>
                 <label className="inline-flex items-center gap-2 mt-2 min-h-8 text-sm"><input type="checkbox" checked={showPassword} onChange={e => setShowPassword(e.target.checked)} />Show password</label>
             </div>
-            {error && <p role="alert" className="px-3 py-2 rounded-md text-sm bg-danger-100 text-danger">{error}</p>}
+            {error && <Notice>{error}</Notice>}
             <Button type="submit" variant="primary" className="!min-h-12 text-base" loading={busy}>Sign in</Button>
           </form>
         </div>
