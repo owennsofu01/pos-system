@@ -151,6 +151,13 @@ export interface DashboardReport {
 }
 
 export interface RangeReport {
+  range: "Daily" | "Weekly" | "Monthly";
+  from: string;
+  to: string;
+  salesCount: number;
+  tax: number;
+  discounts: number;
+  payments: Array<{ method: PaymentMethod; label: string; amount: number; share: number }>;
   rows: Array<[string, number]>;
   peak: number;
   sum: number;

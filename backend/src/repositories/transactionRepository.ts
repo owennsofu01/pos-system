@@ -58,10 +58,13 @@ export const transactionRepository = {
     return (await attachLines(rows))[0];
   },
 
-  // All completed rows with lines — the shape reportService's ported
+  // Completed rows dated from..to (inclusive) with lines — the shape reportService's ported
   // POS.reports.* functions expect to compute hourly/category/top-seller aggregates.
-  async findCompletedWithLines(): Promise<Transaction[]> {
-    const [rows] = await pool.query<TxRow[]>(`SELECT ${TX_COLUMNS} FROM transactions WHERE status = 'completed' ORDER BY id DESC`);
+  async findCompletedWithLines(from: string, to: string): Promise<Transaction[]> {
+    const [rows] = await pool.query<TxRow[]>(
+      `SELECT ${TX_COLUMNS} FROM transactions WHERE status = 'completed' AND occurred_date BETWEEN ? AND ? ORDER BY id DESC`,
+      [from, to]
+    );
     return attachLines(rows);
   },
 

@@ -1,3 +1,4 @@
+import { localDate } from "../utils/dates";
 import { pool } from "../config/db";
 import { transactionRepository } from "../repositories/transactionRepository";
 import { productRepository } from "../repositories/productRepository";
@@ -55,7 +56,7 @@ export const transactionService = {
 
     const pointsEarned = input.customerId ? Math.floor(totals.total * (Number(settings.pointsPerUnit) || 0)) : 0;
     const now = new Date();
-    const date = now.toISOString().slice(0, 10);
+    const date = localDate(now);
     const time = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
 
     const conn = await pool.getConnection();
