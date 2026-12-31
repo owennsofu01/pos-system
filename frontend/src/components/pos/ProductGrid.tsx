@@ -2,6 +2,7 @@ import { FormEvent, useMemo, useState } from "react";
 import { Product } from "../../types/domain";
 import { useCartStore } from "../../store/cartStore";
 import { toast } from "../../store/toastStore";
+import { StockBell } from "../stock/StockAlerts";
 import { SearchInput } from "../ui/Input";
 import { ChoiceChips } from "../ui/ChoiceChips";
 import { EmptyState } from "../ui/States";
@@ -36,6 +37,7 @@ export function ProductGrid({ products, currency, lowStock, onAdd }: { products:
     <div className="flex flex-col gap-4">
       <header className="flex flex-wrap items-center gap-3">
         <h1 className="text-2xl mr-auto">New sale</h1>
+        <StockBell className="lg:hidden" />
         <form onSubmit={submit} className="w-full sm:w-80">
           <SearchInput placeholder="Search or scan SKU" value={query} onChange={e => setQuery(e.target.value)} />
         </form>

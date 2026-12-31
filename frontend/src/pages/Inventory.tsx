@@ -1,8 +1,9 @@
-import { useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { Product } from "../types/domain";
 import { inventoryService } from "../services/inventory.service";
 import { useSettings } from "../hooks/useSettings";
 import { useLoad } from "../hooks/useLoad";
+import { refreshStock } from "../store/stockStore";
 import { toast } from "../store/toastStore";
 import { formatMoney } from "../utils/money";
 import { formatClock } from "../utils/format";
@@ -20,7 +21,8 @@ export function InventoryPage() {
   const { settings } = useSettings();
   const stock = useLoad(inventoryService.rows);
   const log = useLoad(inventoryService.log);
-  const [lowOnly, setLowOnly] = useState(false);
+  const [params, setParams] = useSearchParams();
+  const lowOnly = params.has("low");
 
   const threshold = stock.data?.lowStockThreshold ?? settings.lowStockThreshold;
   const products = stock.data?.products ?? [];
@@ -36,6 +38,7 @@ export function InventoryPage() {
     try {
       await inventoryService.adjust(p.id, delta);
       log.reload();
+      refreshStock();
     } catch (err) {
       nudge(p.id, -delta);
       toast.error(`${p.name} wasn’t changed. ${errorText(err)}`);
@@ -43,8 +46,8 @@ export function InventoryPage() {
   }
 
   return (
-    <Page title="Inventory" actions={low.length > 0 && (
-      <button type="button" aria-pressed={lowOnly} onClick={() => setLowOnly(v => !v)} className={cn("btn", lowOnly ? "bg-ink text-white" : "bg-warn-100 text-warn")}>
+    <Page title="Inventory" actions={(low.length > 0 || lowOnly) && (
+      <button type="button" onClick={() => setParams(lowOnly ? {} : { low: "1" }, { replace: true })} className={cn("btn", lowOnly ? "bg-ink text-white" : "bg-warn-100 text-warn")}>
         {lowOnly ? "Show all products" : `${plural(low.length, "product")} running low`}
       </button>
     )}>

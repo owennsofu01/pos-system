@@ -5,7 +5,8 @@ import { customersService } from "../services/customers.service";
 import { useSettings } from "../hooks/useSettings";
 import { useLoad } from "../hooks/useLoad";
 import { useCartStore } from "../store/cartStore";
-import { toast } from "../store/toastStore";
+import { refreshStock } from "../store/stockStore";
+import { dismissWarnings, toast } from "../store/toastStore";
 import { ProductGrid } from "../components/pos/ProductGrid";
 import { CartPanel } from "../components/pos/CartPanel";
 import { ReceiptDialog } from "../components/receipts/ReceiptDialog";
@@ -53,11 +54,11 @@ export function PosPage() {
         products={products.data ?? []}
         customers={customers.data ?? []}
         settings={settings}
-        onCharged={tx => { setCartOpen(false); setReceipt(tx); products.reload(); customers.reload(); }}
+        onCharged={tx => { setCartOpen(false); setReceipt(tx); products.reload(); refreshStock(); customers.reload(); }}
       />
 
       {count > 0 && !cartOpen && (
-        <button type="button" onClick={() => setCartOpen(true)}
+        <button type="button" onClick={() => { dismissWarnings(); setCartOpen(true); }}
           className="lg:hidden fixed z-20 inset-x-3 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] min-h-14 px-5 rounded-lg bg-accent text-white font-semibold flex items-center justify-between shadow-overlay active:bg-accent-800">
           <span>View cart · {plural(count, "item")}</span><span className="text-lg">{formatMoney(total, settings.currency)}</span>
         </button>

@@ -9,6 +9,7 @@ const PATHS = {
   messages: "M4 4h16v12H9l-5 4z",
   settings: "M4 7h9M17 7h3M4 17h3M11 17h9M15 9a2 2 0 100-4 2 2 0 000 4zM9 19a2 2 0 100-4 2 2 0 000 4z",
   more: "M5 12h.01M12 12h.01M19 12h.01",
+  bell: "M6 16V10a6 6 0 0112 0v6l2 2H4zM10 21h4",
   close: "M6 6l12 12M18 6L6 18",
   back: "M15 5l-7 7 7 7",
   search: "M11 18a7 7 0 100-14 7 7 0 000 14zM16 16l5 5",

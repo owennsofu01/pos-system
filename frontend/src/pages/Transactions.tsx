@@ -5,6 +5,7 @@ import { customersService } from "../services/customers.service";
 import { useSettings } from "../hooks/useSettings";
 import { useAuth } from "../hooks/useAuth";
 import { useLoad } from "../hooks/useLoad";
+import { refreshStock } from "../store/stockStore";
 import { toast } from "../store/toastStore";
 import { formatMoney } from "../utils/money";
 import { METHOD_LABELS, capitalize } from "../utils/labels";
@@ -56,7 +57,7 @@ export function TransactionsPage() {
       {viewing && <ReceiptDialog tx={viewing} settings={settings} customers={customers ?? []} onClose={() => setViewing(null)} />}
       {refunding && (
         <ConfirmDialog title={`Refund ${refunding.receiptNo}?`} body={`Give back ${money(refunding.total)}. The items go back into stock.`} confirmLabel={`Refund ${money(refunding.total)}`}
-          run={async () => { await transactionsService.refund(refunding.id); toast.success(`${refunding.receiptNo} refunded.`); reload(); }} onClose={() => setRefunding(null)} />
+          run={async () => { await transactionsService.refund(refunding.id); toast.success(`${refunding.receiptNo} refunded.`); reload(); refreshStock(); }} onClose={() => setRefunding(null)} />
       )}
     </Page>
   );

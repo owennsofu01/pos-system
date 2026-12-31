@@ -4,6 +4,7 @@ import { settingsService } from "../services/settings.service";
 import { staffService } from "../services/staff.service";
 import { useLoad } from "../hooks/useLoad";
 import { useSettingsStore } from "../hooks/useSettings";
+import { refreshStock } from "../store/stockStore";
 import { toast } from "../store/toastStore";
 import { errorText } from "../utils/errorText";
 import { capitalize } from "../utils/labels";
@@ -47,6 +48,7 @@ export function SettingsPage() {
   const profile = useDraft<Settings>(settingsService.get, async v => {
     const settings = await settingsService.update(v);
     useSettingsStore.setState({ settings });
+    refreshStock(); // the low-stock level may have changed
     return settings;
   }, "Business settings saved.");
   const mail = useDraft<EmailSettings>(settingsService.getEmail, settingsService.updateEmail, "Email settings saved.");

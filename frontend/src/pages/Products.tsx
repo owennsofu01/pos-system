@@ -3,6 +3,7 @@ import { Product } from "../types/domain";
 import { productsService } from "../services/products.service";
 import { useSettings } from "../hooks/useSettings";
 import { useLoad } from "../hooks/useLoad";
+import { refreshStock } from "../store/stockStore";
 import { toast } from "../store/toastStore";
 import { formatMoney } from "../utils/money";
 import { SearchInput } from "../components/ui/Input";
@@ -63,10 +64,10 @@ export function ProductsPage() {
         )}
       </Panel>
 
-      {form && <ProductFormDialog initial={form} onClose={() => setForm(null)} onSaved={name => { toast.success(form.id ? `${name} updated.` : `${name} added.`); setForm(null); reload(); }} />}
+      {form && <ProductFormDialog initial={form} onClose={() => setForm(null)} onSaved={name => { toast.success(form.id ? `${name} updated.` : `${name} added.`); setForm(null); reload(); refreshStock(); }} />}
       {deleting && (
         <ConfirmDialog title={`Delete ${deleting.name}?`} body="It will be removed from the catalog. This can’t be undone." confirmLabel="Delete product"
-          run={async () => { await productsService.remove(deleting.id); toast.success(`${deleting.name} deleted.`); reload(); }} onClose={() => setDeleting(null)} />
+          run={async () => { await productsService.remove(deleting.id); toast.success(`${deleting.name} deleted.`); reload(); refreshStock(); }} onClose={() => setDeleting(null)} />
       )}
     </Page>
   );

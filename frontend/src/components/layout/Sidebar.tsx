@@ -1,5 +1,6 @@
 import { NavLink } from "react-router-dom";
 import { useAuth } from "../../hooks/useAuth";
+import { StockBell } from "../stock/StockAlerts";
 import { Button } from "../ui/Button";
 import { Icon } from "../ui/Icon";
 import { cn } from "../../utils/cn";
@@ -28,7 +29,8 @@ export function Sidebar({ businessName, cartCount }: { businessName: string; car
           </NavLink>
         ))}
       </nav>
-      <div className="mt-auto p-5 flex items-center justify-between gap-2">
+      <div className="mt-auto pt-4 px-3 flex flex-col"><StockBell wide /></div>
+      <div className="p-5 flex items-center justify-between gap-2">
         <div className="min-w-0 text-sm">
           <div className="font-medium truncate">{staff.name}</div>
           <div className="text-muted">{capitalize(staff.role)}</div>
