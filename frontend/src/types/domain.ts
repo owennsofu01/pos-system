@@ -171,6 +171,21 @@ export interface RestockItem {
   daysLeft: number | null; order: number; reason: string;
 }
 
+export type AnalyticsPeriod = "7d" | "30d" | "12w" | "12m";
+export interface AnalyticsFigures { revenue: number; sales: number; averageSale: number; profit: number }
+export interface TrendPoint { label: string; value: number; previousLabel: string; previousValue: number }
+export interface Analytics {
+  period: AnalyticsPeriod;
+  from: string; to: string; prevFrom: string; prevTo: string;
+  current: AnalyticsFigures;
+  previous: AnalyticsFigures;
+  trend: TrendPoint[];
+  products: Array<{ name: string; units: number; amount: number }>;
+  categories: Array<{ name: string; amount: number }>;
+  hours: Array<{ day: number; hour: number; sales: number }>; // Monday is day 0
+  payments: Array<{ method: PaymentMethod; amount: number }>;
+}
+
 export interface RangeReport {
   range: "Daily" | "Weekly" | "Monthly";
   from: string;

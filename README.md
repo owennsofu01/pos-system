@@ -73,6 +73,7 @@ New staff get a one-off temporary password, shown once to whoever adds them. Man
 ## Notes
 
 - Cash-up: each cashier opens a till with a starting amount and closes it with a count. Expected cash is opening cash plus cash sales, less cash refunds paid from that till, and is only shown after counting. Sales made with no till open aren't part of any cash-up.
+- Analytics compares each period with the one before it. Profit is an estimate: it uses current cost prices, because the cost at the time of sale isn't recorded, and leaves out keyed-in items. **Present** shows the charts full screen; animations respect the device's reduced-motion setting.
 - Held sales live in the browser (`pos-held` in local storage), so they stay on that device. Resuming one uses current prices and stock.
 - AI features (Ask AI, report summaries, restock advice) use Groq and need `GROQ_API_KEY` in `backend/.env`; everything else works without it. Sales, stock and prices are sent to Groq, never customer or staff names. Reorder quantities are calculated in `backend/src/utils/restock.ts`, not by the AI.
 - Checkout, refunds, and stock adjustments run inside real DB transactions (`backend/src/services/transactionService.ts`) so stock, the ledger, and loyalty points never drift apart.

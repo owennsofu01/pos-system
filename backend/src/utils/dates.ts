@@ -39,3 +39,32 @@ export function buckets(range: Range, now: Date): Bucket[] {
     return make(MONTHS[start.getMonth()], start, new Date(y, m - n + 1, 0));
   });
 }
+
+export const ANALYTICS_PERIODS = ["7d", "30d", "12w", "12m"] as const;
+export type AnalyticsPeriod = (typeof ANALYTICS_PERIODS)[number];
+
+// The period up to today, split into chart points, and the one just before it
+// split the same way. For 12 months the earlier one stops at today's date last
+// year, so a part-finished month is compared with the same part.
+export function analyticsPeriods(period: AnalyticsPeriod, now: Date): { current: Bucket[]; previous: Bucket[] } {
+  const y = now.getFullYear(), m = now.getMonth(), d = now.getDate();
+
+  if (period === "12m") {
+    const months = (yearsBack: number) => Array.from({ length: 12 }, (_, i) => {
+      const start = new Date(y - yearsBack, m - 11 + i, 1);
+      const lastDay = new Date(y - yearsBack, m - 10 + i, 0).getDate();
+      const end = new Date(start.getFullYear(), start.getMonth(), i === 11 ? Math.min(d, lastDay) : lastDay);
+      return { label: `${MONTHS[start.getMonth()]} ${start.getFullYear()}`, from: localDate(start), to: localDate(end) };
+    });
+    return { current: months(0), previous: months(1) };
+  }
+
+  const size = period === "12w" ? 7 : 1;
+  const count = period === "7d" ? 7 : period === "30d" ? 30 : 12;
+  const run = (daysBack: number) => Array.from({ length: count }, (_, i) => {
+    const end = d - daysBack - (count - 1 - i) * size;
+    const start = new Date(y, m, end - size + 1), last = new Date(y, m, end);
+    return { label: size === 1 ? dayLabel(start) : `${dayLabel(start)} to ${dayLabel(last)}`, from: localDate(start), to: localDate(last) };
+  });
+  return { current: run(0), previous: run(count * size) };
+}

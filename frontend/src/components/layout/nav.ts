@@ -8,6 +8,7 @@ export const NAV_ITEMS: Array<{ screen: Screen; path: string; label: string; sho
   { screen: "cashup", path: "/cash-up", label: "Cash up", short: "Cash up" },
   { screen: "inventory", path: "/inventory", label: "Inventory", short: "Stock" },
   { screen: "dashboard", path: "/dashboard", label: "Dashboard", short: "Dashboard" },
+  { screen: "analytics", path: "/analytics", label: "Analytics", short: "Analytics" },
   { screen: "reports", path: "/reports", label: "Reports", short: "Reports" },
   { screen: "messages", path: "/messages", label: "Messages", short: "Messages" },
   { screen: "assistant", path: "/ask", label: "Ask AI", short: "Ask AI" },
