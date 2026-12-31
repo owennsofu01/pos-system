@@ -70,6 +70,7 @@ Role determines which screens are visible (nav) and which API routes are reachab
 
 ## Notes
 
+- AI features (Ask AI, report summaries, restock advice) use Groq and need `GROQ_API_KEY` in `backend/.env`; everything else works without it. Sales, stock and prices are sent to Groq, never customer or staff names. Reorder quantities are calculated in `backend/src/utils/restock.ts`, not by the AI.
 - Checkout, refunds, and stock adjustments run inside real DB transactions (`backend/src/services/transactionService.ts`) so stock, the ledger, and loyalty points never drift apart.
 - Outbound email (test send, receipt email, password reset) uses whatever SMTP host is configured under Settings → Email; without one configured it returns a descriptive failure instead of throwing.
 - No Redis/rate-limiter-flexible in this MVP — login has a lightweight in-memory rate limit instead; see the trade-off note in `backend/src/routes/auth.routes.ts`.

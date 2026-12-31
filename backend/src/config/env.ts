@@ -16,6 +16,11 @@ export const env = {
     password: required("DB_PASSWORD", "pos"),
     database: required("DB_NAME", "pos")
   },
+  // Optional: without a key only the AI features are unavailable.
+  groq: {
+    apiKey: process.env.GROQ_API_KEY ?? "",
+    model: process.env.GROQ_MODEL ?? "openai/gpt-oss-120b"
+  },
   jwt: {
     accessSecret: required("JWT_SECRET"),
     refreshSecret: required("JWT_REFRESH_SECRET"),

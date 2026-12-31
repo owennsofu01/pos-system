@@ -1,5 +1,6 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { reportsService } from "../services/reports.service";
+import { aiService } from "../services/ai.service";
 import { useSettings } from "../hooks/useSettings";
 import { useLoad } from "../hooks/useLoad";
 import { formatMoney } from "../utils/money";
@@ -26,12 +27,28 @@ export function ReportsPage() {
   const { data: report, error, loading, reload } = useLoad(() => reportsService.range(range), [range]);
   const money = (n: number) => formatMoney(n, settings.currency);
 
+  const [summary, setSummary] = useState("");
+  const [writing, setWriting] = useState(false);
+  const shown = useRef(report);
+  shown.current = report;
+  useEffect(() => setSummary(""), [report]); // a summary only fits the figures it was written from
+
+  async function writeSummary() {
+    if (!report) return;
+    setWriting(true);
+    try {
+      const text = (await aiService.reportSummary(report.range)).summary;
+      if (shown.current === report) setSummary(text);
+    } catch (err) { toast.error(errorText(err)); }
+    finally { setWriting(false); }
+  }
+
   const [exporting, setExporting] = useState<ExportFormat | null>(null);
 
   async function download(format: ExportFormat) {
     if (!report) return;
     setExporting(format);
-    try { toast.success(`Downloaded ${await exportReport(format, report, settings)}`); }
+    try { toast.success(`Downloaded ${await exportReport(format, report, settings, summary)}`); }
     catch (err) { toast.error(`The report wasn’t exported. ${errorText(err)}`); }
     finally { setExporting(null); }
   }
@@ -57,6 +74,13 @@ export function ReportsPage() {
             </div>
             <div className="hidden md:block"><ColumnChart labelAll={report.rows.length <= 8} columns={report.rows.map(([label, value]) => ({ label, value }))} format={money} /></div>
             <div className="md:hidden"><ShareBars rows={report.rows.map(([label, value]) => ({ label, value: money(value), share: value / (report.peak || 1) }))} /></div>
+          </Panel>
+
+          <Panel heading="Summary" action={<Button className="-my-2" loading={writing} disabled={loading} onClick={writeSummary}>{summary ? "Write again" : "Write with AI"}</Button>}>
+            <div className="px-4 sm:px-5 pb-4 text-sm" aria-live="polite">
+              {summary ? <><p className="text-[15px] max-w-[75ch] whitespace-pre-line">{summary}</p><p className="mt-2 text-muted">Written by AI, so check it against the figures. It will be included when you export.</p></>
+                : <p className="text-muted">Get a short written summary of this report. It will be included when you export.</p>}
+            </div>
           </Panel>
 
           <div className="grid gap-5 lg:grid-cols-2 2xl:grid-cols-3 items-start">

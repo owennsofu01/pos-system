@@ -6,7 +6,7 @@ export interface ReportTable { title: string; note?: string; columns: Array<{ la
 export interface ReportModel {
   business: string; title: string; period: string; generated: string; fileName: string; currency: string;
   figures: Array<{ label: string; value: number; kind: Kind }>;
-  sales: ReportTable; tables: ReportTable[];
+  summary: string; sales: ReportTable; tables: ReportTable[];
 }
 
 const UNIT = { Daily: "day", Weekly: "week", Monthly: "month" };
@@ -18,7 +18,7 @@ const longDate = (iso: string) => {
 
 // One description of the report, so Excel and Word always say the same thing.
 // `totals` lists the columns that can be added up; `bars` the one worth drawing.
-export function buildReport(r: RangeReport, settings: Settings, now = new Date()): ReportModel {
+export function buildReport(r: RangeReport, settings: Settings, summary: string, now = new Date()): ReportModel {
   const unit = UNIT[r.range];
   const c = currencyFor(settings.currency);
   return {
@@ -35,6 +35,7 @@ export function buildReport(r: RangeReport, settings: Settings, now = new Date()
       { label: "Tax included", value: r.tax, kind: "money" },
       { label: "Discounts given", value: r.discounts, kind: "money" }
     ],
+    summary,
     sales: { title: `Sales by ${unit}`, columns: [{ label: unit[0].toUpperCase() + unit.slice(1), kind: "text" }, { label: "Sales", kind: "money" }], rows: r.rows, totals: [1], bars: 1 },
     tables: [
       { title: "Payment methods", columns: [{ label: "Method", kind: "text" }, { label: "Amount", kind: "money" }], rows: r.payments.map(p => [p.label, p.amount]), totals: [1] },
@@ -44,6 +45,8 @@ export function buildReport(r: RangeReport, settings: Settings, now = new Date()
     ]
   };
 }
+
+export const SUMMARY_NOTE = "Written by AI from the figures in this report.";
 
 export const totalOf = (t: ReportTable, col: number) => Math.round(t.rows.reduce((a, r) => a + Number(r[col]), 0) * 100) / 100;
 

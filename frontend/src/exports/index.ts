@@ -4,8 +4,8 @@ import { buildReport } from "./reportModel";
 export type ExportFormat = "excel" | "word";
 
 // The Office libraries are large, so they load only when someone exports.
-export async function exportReport(format: ExportFormat, report: RangeReport, settings: Settings): Promise<string> {
-  const model = buildReport(report, settings);
+export async function exportReport(format: ExportFormat, report: RangeReport, settings: Settings, summary = ""): Promise<string> {
+  const model = buildReport(report, settings, summary);
   const blob = format === "excel"
     ? await (await import("./excel")).reportToExcel(model, settings.currency)
     : await (await import("./word")).reportToWord(model, settings.currency);

@@ -12,6 +12,7 @@ import { InventoryPage } from "./pages/Inventory";
 import { CustomersPage } from "./pages/Customers";
 import { ReportsPage } from "./pages/Reports";
 import { MessagesPage } from "./pages/Messages";
+import { AskPage } from "./pages/Ask";
 import { SettingsPage } from "./pages/Settings";
 
 export default function App() {
@@ -29,6 +30,7 @@ export default function App() {
           <Route path="/customers" element={<ProtectedRoute screen="customers"><CustomersPage /></ProtectedRoute>} />
           <Route path="/reports" element={<ProtectedRoute screen="reports"><ReportsPage /></ProtectedRoute>} />
           <Route path="/messages" element={<ProtectedRoute screen="messages"><MessagesPage /></ProtectedRoute>} />
+          <Route path="/ask" element={<ProtectedRoute screen="assistant"><AskPage /></ProtectedRoute>} />
           <Route path="/settings" element={<ProtectedRoute screen="settings"><SettingsPage /></ProtectedRoute>} />
         </Route>
       </Routes>

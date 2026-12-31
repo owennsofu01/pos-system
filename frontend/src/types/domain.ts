@@ -150,6 +150,11 @@ export interface DashboardReport {
   recentTx: Transaction[];
 }
 
+export interface RestockItem {
+  id: number; name: string; sku: string; stock: number; sold30: number;
+  daysLeft: number | null; order: number; reason: string;
+}
+
 export interface RangeReport {
   range: "Daily" | "Weekly" | "Monthly";
   from: string;

@@ -3,7 +3,7 @@ import {
   ShadingType, TabStopType, Table, TableCell, TableLayoutType, TableRow, TextRun, VerticalAlign, WidthType
 } from "docx";
 import { formatMoney } from "../utils/money";
-import { COLORS, Kind, ReportModel, ReportTable, totalOf } from "./reportModel";
+import { COLORS, Kind, ReportModel, ReportTable, SUMMARY_NOTE, totalOf } from "./reportModel";
 
 const PAGE_WIDTH = 9638; // A4 less 2cm margins, in twentieths of a point
 const FONT = "Arial"; // also set on each run: some previewers ignore document defaults
@@ -104,6 +104,7 @@ export async function reportToWord(m: ReportModel, currencyCode: string): Promis
         }),
         figureTable(m.figures.slice(0, 2), 44),
         figureTable(m.figures.slice(2), 27),
+        ...(m.summary ? [heading("Summary"), new Paragraph({ spacing: { after: 80, line: 300 }, children: [new TextRun({ font: FONT, text: m.summary })] }), quiet(SUMMARY_NOTE)] : []),
         heading(m.sales.title),
         new Paragraph({ children: [new ImageRun({ type: "png", data: chart, transformation: { width: 640, height: 240 }, altText: { name: "chart", title: m.sales.title, description: m.sales.rows.map(r => `${r[0]}: ${show(r[1], "money")}`).join("; ") } })] }),
         ...m.tables.flatMap(section),

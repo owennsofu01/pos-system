@@ -9,6 +9,7 @@ export type Screen =
   | "customers"
   | "reports"
   | "messages"
+  | "assistant"
   | "settings";
 
 // Mirrors ROLE_SCREENS in the original pos-core.js prototype — kept as the
@@ -16,8 +17,8 @@ export type Screen =
 // frontend nav (frontend/src/utils/roles.ts duplicates this by design: two
 // tiers, two deploys, no shared package).
 export const ROLE_SCREENS: Record<Role, Screen[]> = {
-  admin: ["pos", "dashboard", "products", "transactions", "inventory", "customers", "reports", "messages", "settings"],
-  manager: ["pos", "dashboard", "products", "transactions", "inventory", "customers", "reports", "messages", "settings"],
+  admin: ["pos", "dashboard", "products", "transactions", "inventory", "customers", "reports", "messages", "assistant", "settings"],
+  manager: ["pos", "dashboard", "products", "transactions", "inventory", "customers", "reports", "messages", "assistant", "settings"],
   cashier: ["pos", "transactions", "customers", "messages"],
   viewer: ["dashboard", "reports", "messages"]
 };

@@ -1,6 +1,6 @@
 import ExcelJS from "exceljs";
 import { currencyFor } from "../utils/money";
-import { COLORS, Kind, ReportModel, ReportTable, totalOf } from "./reportModel";
+import { COLORS, Kind, ReportModel, ReportTable, SUMMARY_NOTE, totalOf } from "./reportModel";
 
 const argb = (hex: string) => ({ argb: `FF${hex}` });
 const fill = (hex: string): ExcelJS.Fill => ({ type: "pattern", pattern: "solid", fgColor: argb(hex) });
@@ -103,6 +103,16 @@ export async function reportToExcel(m: ReportModel, currencyCode: string): Promi
     [1, 2].forEach(i => { row.getCell(i).border = { bottom: { style: "thin", color: argb(COLORS.line) } }; });
   }
   summary.addRow([]);
+  if (m.summary) {
+    summary.addRow(["Summary"]).font = { name: FONT, size: 13, bold: true, color: argb(COLORS.ink) };
+    const row = summary.addRow([m.summary]);
+    summary.mergeCells(row.number, 1, row.number, 4);
+    row.getCell(1).font = { name: FONT, size: 11, color: argb(COLORS.ink) };
+    row.getCell(1).alignment = { wrapText: true, vertical: "top" };
+    row.height = 16 * Math.ceil(m.summary.length / 90 + 1); // merged cells don't size themselves
+    summary.addRow([SUMMARY_NOTE]).font = { name: FONT, size: 10, italic: true, color: argb(COLORS.muted) };
+    summary.addRow([]);
+  }
   const [payments, ...rest] = m.tables;
   table(summary, m.sales, true);
   table(summary, payments, true);
