@@ -1,69 +1,63 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Customer } from "../types/domain";
 import { customersService } from "../services/customers.service";
 import { useSettings } from "../hooks/useSettings";
+import { useLoad } from "../hooks/useLoad";
 import { useCartStore } from "../store/cartStore";
+import { toast } from "../store/toastStore";
 import { formatMoney } from "../utils/money";
+import { Page } from "../components/ui/Page";
+import { Panel } from "../components/ui/Panel";
+import { SearchInput } from "../components/ui/Input";
 import { Table } from "../components/ui/Table";
 import { Tag } from "../components/ui/Tag";
 import { Button } from "../components/ui/Button";
+import { EmptyState, ErrorState, LoadingRows } from "../components/ui/States";
 
-function tier(points: number) {
-  return points >= 1000 ? "Trade" : points >= 250 ? "Member" : "New";
-}
-function tierVariant(points: number): "accent" | "outline" | "neutral" {
-  return points >= 1000 ? "accent" : points >= 250 ? "outline" : "neutral";
-}
+const tier = (points: number) => (points >= 1000 ? "Trade" : points >= 250 ? "Member" : "New");
 
 export function CustomersPage() {
   const { settings } = useSettings();
   const navigate = useNavigate();
   const setCustomerId = useCartStore(s => s.setCustomerId);
-  const [rows, setRows] = useState<Customer[]>([]);
+  const { data, error, reload } = useLoad(customersService.list);
+  const [query, setQuery] = useState("");
+  const money = (n: number) => formatMoney(n, settings.currency);
 
-  useEffect(() => { customersService.list().then(setRows); }, []);
+  const q = query.trim().toLowerCase();
+  const rows = data?.filter(c => !q || [c.name, c.phone, c.email].some(v => v?.toLowerCase().includes(q))) ?? [];
+
+  function startSale(c: Customer) {
+    setCustomerId(c.id);
+    toast.success(`${c.name} added to the sale.`);
+    navigate("/pos");
+  }
 
   return (
-    <section className="p-11 pb-13 flex flex-col gap-7">
-      <header className="flex items-end gap-3.5">
-        <div className="flex-1">
-          <h6 className="kicker">Fig. 06 — Accounts</h6>
-          <h2 className="text-[40px] tracking-tight">Customers</h2>
-        </div>
-        <span className="text-xs max-w-[340px] text-right text-ink/66">
-          Points accrue at {settings.pointsPerUnit} per currency unit spent, credited when the sale is charged.
-        </span>
-      </header>
-
-      <Table>
-        <thead>
-          <tr>
-            <th>Customer</th><th>Phone</th><th>Email</th>
-            <th className="text-right">Visits</th><th className="text-right">Lifetime spend</th>
-            <th className="text-right">Avg basket</th><th className="text-right">Points</th><th>Tier</th><th />
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map(c => (
-            <tr key={c.id}>
-              <td className="font-heading font-semibold text-[15px]">{c.name}</td>
-              <td className="text-muted text-xs">{c.phone}</td>
-              <td className="text-muted text-xs">{c.email}</td>
-              <td className="text-right">{c.visits}</td>
-              <td className="text-right">{formatMoney(c.spend, settings.currency)}</td>
-              <td className="text-right text-muted">{formatMoney(c.visits ? c.spend / c.visits : 0, settings.currency)}</td>
-              <td className="text-right font-heading font-semibold">{c.points}</td>
-              <td><Tag variant={tierVariant(c.points)}>{tier(c.points)}</Tag></td>
-              <td className="text-right">
-                <Button variant="ghost" className="text-xs" onClick={() => { setCustomerId(c.id); navigate("/pos"); }}>
-                  Attach to sale
-                </Button>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </Table>
-    </section>
+    <Page title="Customers" actions={<SearchInput placeholder="Name, phone or email" value={query} onChange={e => setQuery(e.target.value)} className="w-full sm:w-72" />}>
+      <Panel>
+        {!data ? (error ? <ErrorState message={error} onRetry={reload} /> : <LoadingRows />) : rows.length === 0 ? <EmptyState title={q ? "No matching customers" : "No customers yet"} /> : (
+          <Table stack>
+            <thead><tr><th>Customer</th><th>Contact</th><th className="!text-right">Visits</th><th className="!text-right">Spent</th><th className="!text-right md:max-xl:hidden">Average</th><th className="!text-right">Points</th><th className="md:max-xl:hidden">Tier</th><th><span className="sr-only">Actions</span></th></tr></thead>
+            <tbody>
+              {rows.map(c => (
+                <tr key={c.id}>
+                  <td className="font-medium">{c.name}</td>
+                  <td data-label="Contact" className="text-muted"><span className="min-w-0 break-words">{c.phone}<span className="block">{c.email}</span></span></td>
+                  <td data-label="Visits" className="md:text-right">{c.visits}</td>
+                  <td data-label="Spent" className="md:text-right">{money(c.spend)}</td>
+                  <td data-label="Average" className="md:text-right text-muted md:max-xl:hidden">{money(c.visits ? c.spend / c.visits : 0)}</td>
+                  <td data-label="Points" className="md:text-right font-medium">{c.points}</td>
+                  <td data-label="Tier" className="md:max-xl:hidden"><Tag tone={c.points >= 1000 ? "accent" : "neutral"}>{tier(c.points)}</Tag></td>
+                  <td className="row-actions text-right whitespace-nowrap"><Button variant="ghost" aria-label={`Start sale for ${c.name}`} onClick={() => startSale(c)}>Start sale</Button></td>
+                </tr>
+              ))}
+            </tbody>
+          </Table>
+        )}
+      </Panel>
+      <p className="text-sm text-muted">Customers earn {settings.pointsPerUnit} {settings.pointsPerUnit === 1 ? "point" : "points"} for every {formatMoney(1, settings.currency)} spent.</p>
+    </Page>
   );
 }

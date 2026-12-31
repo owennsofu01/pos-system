@@ -17,7 +17,8 @@ api.interceptors.response.use(
   res => res,
   async err => {
     const original = err.config;
-    if (err.response?.status === 401 && !original._retried) {
+    // A 401 from /auth/* means bad credentials, not an expired session.
+    if (err.response?.status === 401 && !original._retried && !original.url?.startsWith("/auth/")) {
       original._retried = true;
       refreshing ??= useAuthStore.getState().refreshAccessToken();
       const token = await refreshing;
@@ -36,7 +37,12 @@ api.interceptors.response.use(
 // Every service module unwraps { success, data } / throws the API's message
 // on failure, so components only ever deal with plain data or a thrown Error.
 export async function unwrap<T>(promise: Promise<{ data: { success: boolean; data?: T; message?: string } }>): Promise<T> {
-  const { data: body } = await promise;
+  const { data: body } = await promise.catch(err => {
+    if (!axios.isAxiosError(err)) throw err;
+    if (!err.response) throw new Error("Can’t reach the server. Check the connection and try again.");
+    if (err.response.status === 429) throw new Error("Too many attempts. Wait a few minutes, then try again.");
+    throw new Error(err.response.data?.message ?? "Something went wrong on the server. Try again.");
+  });
   if (!body.success) throw new Error(body.message ?? "Request failed");
   return body.data as T;
 }

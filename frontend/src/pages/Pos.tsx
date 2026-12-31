@@ -1,39 +1,69 @@
-import { useEffect, useState } from "react";
-import { Customer, Product, Transaction } from "../types/domain";
+import { useState } from "react";
+import { Product, Transaction } from "../types/domain";
 import { productsService } from "../services/products.service";
 import { customersService } from "../services/customers.service";
 import { useSettings } from "../hooks/useSettings";
+import { useLoad } from "../hooks/useLoad";
 import { useCartStore } from "../store/cartStore";
+import { toast } from "../store/toastStore";
 import { ProductGrid } from "../components/pos/ProductGrid";
 import { CartPanel } from "../components/pos/CartPanel";
 import { ReceiptDialog } from "../components/receipts/ReceiptDialog";
+import { ErrorState } from "../components/ui/States";
+import { computeTotals } from "../utils/pricing";
+import { formatMoney } from "../utils/money";
+import { plural } from "../utils/labels";
+import { cn } from "../utils/cn";
 
 export function PosPage() {
   const { settings } = useSettings();
-  const [products, setProducts] = useState<Product[]>([]);
-  const [customers, setCustomers] = useState<Customer[]>([]);
+  const products = useLoad(productsService.list);
+  const customers = useLoad(customersService.list);
   const [receipt, setReceipt] = useState<Transaction | null>(null);
-  const addProduct = useCartStore(s => s.addProduct);
+  const [cartOpen, setCartOpen] = useState(false);
+  const cart = useCartStore();
 
-  const reload = () => {
-    productsService.list().then(setProducts);
-    customersService.list().then(setCustomers);
-  };
+  const count = cart.count();
+  const { total } = computeTotals(cart.lines, cart.discountInput, settings.taxRate);
 
-  useEffect(reload, []);
+  function add(p: Product) {
+    if (p.qty === 0) { toast.error(`${p.name} is out of stock.`); return; }
+    const inCart = cart.lines.find(l => l.id === p.id)?.qty ?? 0;
+    if (inCart >= p.qty) { toast.error(`Only ${p.qty} of ${p.name} in stock.`); return; }
+    cart.addProduct(p);
+  }
 
   return (
-    <div className="grid" style={{ gridTemplateColumns: "minmax(0,1fr) 372px", minHeight: "max(100vh, 1000px)" }}>
-      <ProductGrid products={products} currency={settings.currency} onAdd={p => addProduct(p)} />
+    <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_360px] xl:grid-cols-[minmax(0,1fr)_400px]">
+      <div className={cn("px-4 sm:px-6 py-5 lg:py-7", count > 0 && "pb-24 lg:pb-7")}>
+        {products.data ? (
+          <ProductGrid products={products.data} currency={settings.currency} lowStock={settings.lowStockThreshold} onAdd={add} />
+        ) : products.error ? (
+          <ErrorState message={products.error} onRetry={products.reload} />
+        ) : (
+          <div role="status" aria-label="Loading products" className="grid gap-3 grid-cols-2 sm:grid-cols-[repeat(auto-fill,minmax(170px,1fr))]">
+            {Array.from({ length: 12 }, (_, i) => <div key={i} className="skeleton h-[124px]" />)}
+          </div>
+        )}
+      </div>
+
       <CartPanel
-        products={products}
-        customers={customers}
+        open={cartOpen}
+        onClose={() => setCartOpen(false)}
+        products={products.data ?? []}
+        customers={customers.data ?? []}
         settings={settings}
-        onCharged={tx => { setReceipt(tx); reload(); }}
+        onCharged={tx => { setCartOpen(false); setReceipt(tx); products.reload(); customers.reload(); }}
       />
-      {receipt && (
-        <ReceiptDialog tx={receipt} settings={settings} customers={customers} onClose={() => setReceipt(null)} />
+
+      {count > 0 && !cartOpen && (
+        <button type="button" onClick={() => setCartOpen(true)}
+          className="lg:hidden fixed z-20 inset-x-3 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] min-h-14 px-5 rounded-lg bg-accent text-white font-semibold flex items-center justify-between shadow-overlay active:bg-accent-800">
+          <span>View cart · {plural(count, "item")}</span><span className="text-lg">{formatMoney(total, settings.currency)}</span>
+        </button>
       )}
+
+      {receipt && <ReceiptDialog tx={receipt} settings={settings} customers={customers.data ?? []} onClose={() => setReceipt(null)} justCharged />}
     </div>
   );
 }

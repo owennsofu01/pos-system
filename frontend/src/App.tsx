@@ -1,4 +1,5 @@
 import { BrowserRouter, Route, Routes } from "react-router-dom";
+import { Toaster } from "./components/ui/Toaster";
 import { AppLayout } from "./components/layout/AppLayout";
 import { ProtectedRoute } from "./components/layout/ProtectedRoute";
 import { HomeRedirect } from "./components/layout/HomeRedirect";
@@ -31,6 +32,7 @@ export default function App() {
           <Route path="/settings" element={<ProtectedRoute screen="settings"><SettingsPage /></ProtectedRoute>} />
         </Route>
       </Routes>
+      <Toaster />
     </BrowserRouter>
   );
 }

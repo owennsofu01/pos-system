@@ -1,0 +1,13 @@
+import { Screen } from "../../utils/roles";
+
+export const NAV_ITEMS: Array<{ screen: Screen; path: string; label: string; short: string }> = [
+  { screen: "pos", path: "/pos", label: "New sale", short: "Sale" },
+  { screen: "transactions", path: "/transactions", label: "Transactions", short: "History" },
+  { screen: "customers", path: "/customers", label: "Customers", short: "Customers" },
+  { screen: "products", path: "/products", label: "Products", short: "Products" },
+  { screen: "inventory", path: "/inventory", label: "Inventory", short: "Stock" },
+  { screen: "dashboard", path: "/dashboard", label: "Dashboard", short: "Dashboard" },
+  { screen: "reports", path: "/reports", label: "Reports", short: "Reports" },
+  { screen: "messages", path: "/messages", label: "Messages", short: "Messages" },
+  { screen: "settings", path: "/settings", label: "Settings", short: "Settings" }
+];

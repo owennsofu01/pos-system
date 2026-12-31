@@ -1,106 +1,96 @@
-import { FormEvent, useEffect, useState } from "react";
-import { ChannelSummary, ChatMessage } from "../types/domain";
+import { FormEvent, useEffect, useRef, useState } from "react";
 import { channelsService } from "../services/channels.service";
-import { BlueprintPanel } from "../components/ui/BlueprintPanel";
+import { useAuth } from "../hooks/useAuth";
+import { useLoad } from "../hooks/useLoad";
+import { toast } from "../store/toastStore";
+import { errorText } from "../utils/errorText";
+import { formatClock } from "../utils/format";
+import { plural } from "../utils/labels";
 import { Input } from "../components/ui/Input";
 import { Button } from "../components/ui/Button";
+import { Icon } from "../components/ui/Icon";
+import { Page } from "../components/ui/Page";
+import { Panel } from "../components/ui/Panel";
 import { Tag } from "../components/ui/Tag";
+import { EmptyState, ErrorState, LoadingRows } from "../components/ui/States";
 import { cn } from "../utils/cn";
-import { formatClock } from "../utils/format";
 
 export function MessagesPage() {
-  const [channels, setChannels] = useState<ChannelSummary[]>([]);
-  const [activeId, setActiveId] = useState<string | null>(null);
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
-  const [draft, setDraft] = useState("");
-  const [meName, setMeName] = useState("");
+  const { staff } = useAuth();
+  const list = useLoad(channelsService.list);
+  const [picked, setPicked] = useState<string | null>(null);
+  // Phones show the list or a conversation, so nothing opens until it's picked.
+  const wide = window.matchMedia("(min-width: 768px)").matches;
+  const activeId = picked ?? (wide ? list.data?.[0]?.id ?? null : null);
+  const active = list.data?.find(c => c.id === activeId);
 
-  const reloadList = () => {
-    channelsService.list().then(list => {
-      setChannels(list);
-      if (!activeId && list.length) setActiveId(list[0].id);
-    });
-  };
-
-  useEffect(reloadList, []);
-
-  useEffect(() => {
-    if (!activeId) return;
-    channelsService.open(activeId).then(({ messages }) => setMessages(messages));
-    reloadList();
+  const thread = useLoad(async () => {
+    if (!activeId) return null;
+    const { messages } = await channelsService.open(activeId);
+    list.reload(); // opening marks it read
+    return { id: activeId, messages };
   }, [activeId]);
+  const messages = thread.data?.id === activeId ? thread.data?.messages : undefined;
 
-  const active = channels.find(c => c.id === activeId);
-  const unreadTotal = channels.reduce((a, c) => a + c.unread, 0);
+  const [draft, setDraft] = useState("");
+  const [sending, setSending] = useState(false);
+  const scroller = useRef<HTMLDivElement>(null);
+  useEffect(() => { scroller.current?.scrollTo({ top: scroller.current.scrollHeight }); }, [messages?.length, activeId]);
 
   async function send(e: FormEvent) {
     e.preventDefault();
     if (!activeId || !draft.trim()) return;
-    const msg = await channelsService.send(activeId, draft.trim());
-    setMeName(msg.from);
-    setMessages(m => [...m, msg]);
-    setDraft("");
+    setSending(true);
+    try {
+      const msg = await channelsService.send(activeId, draft.trim());
+      thread.setData(d => (d && d.id === msg.channelId ? { ...d, messages: [...d.messages, msg] } : d));
+      setDraft("");
+      list.reload();
+    } catch (err) {
+      toast.error(`Message not sent. ${errorText(err)}`);
+    } finally {
+      setSending(false);
+    }
   }
 
   return (
-    <section className="p-11 pb-13 flex flex-col gap-7">
-      <header className="flex items-end gap-3.5">
-        <div className="flex-1">
-          <h6 className="kicker">Fig. 09 — Floor comms</h6>
-          <h2 className="text-[40px] tracking-tight">Messages</h2>
-        </div>
-        <span className="text-xs text-accent-700">{unreadTotal ? `${unreadTotal} unread` : "All caught up"}</span>
-      </header>
-
-      <div className="grid gap-5 items-stretch" style={{ gridTemplateColumns: "288px minmax(0,1fr)" }}>
-        <BlueprintPanel className="self-start">
-          {channels.map(c => (
-            <button
-              key={c.id}
-              type="button"
-              onClick={() => setActiveId(c.id)}
-              className={cn("block w-full text-left px-3.5 py-2.5 border-0 border-b transition-colors hover:bg-ink/5", c.id === activeId && "bg-accent-100")}
-              style={{ borderColor: "rgba(11,34,48,0.08)" }}
-            >
-              <span className="flex items-baseline justify-between gap-1.5">
-                <span className="font-heading font-semibold text-base">{c.name}</span>
-                {c.unread > 0 && <Tag variant="accent">{c.unread}</Tag>}
-              </span>
-              <span className="block text-[11px] tracking-wide uppercase text-ink/64">{c.kind === "direct" ? "Direct" : `${c.memberCount} members`}</span>
-              <span className="block text-xs mt-1 truncate text-ink/66">{c.preview}</span>
+    <Page title="Messages">
+      <Panel className="grid md:grid-cols-[260px_minmax(0,1fr)] h-[calc(100dvh-10rem)] lg:h-[calc(100dvh-7.500rem)] min-h-[360px] overflow-hidden">
+        <div className={cn("overflow-y-auto md:border-r border-divider md:block", picked && "hidden")}>
+          {!list.data && (list.error ? <ErrorState message={list.error} onRetry={list.reload} /> : <LoadingRows rows={4} />)}
+          {list.data?.map(c => (
+            <button key={c.id} type="button" aria-current={c.id === activeId || undefined} onClick={() => setPicked(c.id)}
+              className={cn("block w-full text-left px-4 py-3 border-b border-divider/60 transition-colors", c.id === activeId ? "bg-accent-100" : "hover:bg-bg")}>
+              <span className="flex items-center justify-between gap-2"><span className="font-medium">{c.name}</span>{c.unread > 0 && <Tag tone="accent">{c.unread} new</Tag>}</span>
+              <span className="block text-sm text-muted truncate">{c.preview}</span>
             </button>
           ))}
-        </BlueprintPanel>
+        </div>
 
-        <BlueprintPanel className="flex flex-col" style={{ minHeight: 520 }}>
-          <div className="px-[18px] py-3.5 border-b border-divider">
-            <div className="font-heading font-semibold text-xl">{active?.name}</div>
-            <div className="text-[11px] tracking-wide uppercase text-ink/64">
-              {active ? (active.kind === "direct" ? "Direct message" : `${active.memberCount} members · ${messages.length} messages`) : ""}
-            </div>
+        <div className={cn("min-h-0 flex-col md:flex", picked ? "flex" : "hidden")}>
+          <div className="flex-none flex items-center gap-1 px-2 md:px-5 py-2 min-h-14 border-b border-divider">
+            <button type="button" aria-label="All conversations" onClick={() => setPicked(null)} className="md:hidden w-11 h-11 grid place-items-center rounded-md"><Icon name="back" /></button>
+            {active && <div><h2 className="text-base">{active.name}</h2>{active.kind !== "direct" && <div className="text-[13px] text-muted">{plural(active.memberCount, "member")}</div>}</div>}
           </div>
-          <div className="flex-1 min-h-0 overflow-y-auto p-[18px] flex flex-col gap-3.5">
-            {messages.map(m => {
-              const mine = m.from === meName;
+          <div ref={scroller} className="flex-1 min-h-0 overflow-y-auto p-4 md:p-5 flex flex-col gap-3">
+            {activeId && !messages && (thread.error ? <ErrorState message={thread.error} onRetry={thread.reload} /> : <LoadingRows rows={3} />)}
+            {messages?.length === 0 && <EmptyState title="No messages yet" />}
+            {messages?.map(m => {
+              const mine = m.from === staff?.name;
               return (
-                <div key={m.id} className={cn("flex", mine ? "justify-end" : "justify-start")}>
-                  <div className={cn("max-w-[76%] px-3.5 py-2.5 border", mine ? "border-accent bg-accent-100" : "border-divider")}>
-                    <div className="flex gap-2.5 items-baseline mb-1">
-                      <span className="font-heading font-semibold text-[13px]">{m.from}</span>
-                      <span className="text-[11px] text-ink/64">{formatClock(m.occurredAt)}</span>
-                    </div>
-                    <div className="text-sm">{m.body}</div>
-                  </div>
+                <div key={m.id} className={cn("max-w-[85%] md:max-w-[70%]", mine ? "self-end" : "self-start")}>
+                  <div className={cn("text-[13px] text-muted mb-0.5", mine && "text-right")}>{mine ? "You" : m.from} · {formatClock(m.occurredAt)}</div>
+                  <div className={cn("px-3.5 py-2 rounded-lg break-words", mine ? "bg-accent text-white" : "bg-bg")}>{m.body}</div>
                 </div>
               );
             })}
           </div>
-          <form onSubmit={send} className="p-[18px] border-t border-divider grid gap-1.5" style={{ gridTemplateColumns: "minmax(0,1fr) auto" }}>
-            <Input placeholder="Message the team" value={draft} onChange={e => setDraft(e.target.value)} className="min-h-[44px]" />
-            <Button type="submit" variant="primary" className="min-h-[44px] min-w-[84px]">Send</Button>
+          <form onSubmit={send} className="flex-none flex gap-2 p-3 border-t border-divider">
+            <Input aria-label="Message" placeholder="Write a message" value={draft} onChange={e => setDraft(e.target.value)} />
+            <Button type="submit" variant="primary" loading={sending} disabled={!draft.trim() || !activeId}>Send</Button>
           </form>
-        </BlueprintPanel>
-      </div>
-    </section>
+        </div>
+      </Panel>
+    </Page>
   );
 }

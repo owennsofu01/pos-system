@@ -1,75 +1,68 @@
-import { useMemo, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
 import { Customer, PaymentMethod, Product, Settings, Transaction } from "../../types/domain";
-import { useCartStore } from "../../store/cartStore";
-import { computeTotals } from "../../utils/pricing";
+import { CartLine, useCartStore } from "../../store/cartStore";
+import { toast } from "../../store/toastStore";
+import { computeTotals, discountPercent } from "../../utils/pricing";
 import { currencyFor, formatMoney } from "../../utils/money";
+import { errorText } from "../../utils/errorText";
+import { METHOD_LABELS, plural } from "../../utils/labels";
 import { transactionsService } from "../../services/transactions.service";
-import { BlueprintPanel } from "../ui/BlueprintPanel";
 import { Button } from "../ui/Button";
-import { Field, Input } from "../ui/Input";
+import { Field, Input, SearchInput } from "../ui/Input";
+import { Icon } from "../ui/Icon";
+import { EmptyState } from "../ui/States";
 import { cn } from "../../utils/cn";
 
-const PAY_METHODS: Array<{ key: PaymentMethod; label: string }> = [
-  { key: "cash", label: "Cash" }, { key: "card", label: "Card" }, { key: "mobile_money", label: "Mobile money" }
-];
+const METHODS: PaymentMethod[] = ["cash", "card", "mobile_money"];
+type Drawer = "customer" | "discount" | "manual" | null;
 
-export function CartPanel({
-  products, customers, settings, onCharged
-}: {
-  products: Product[]; customers: Customer[]; settings: Settings; onCharged: (tx: Transaction) => void;
+function matchProduct(products: Product[], text: string): Product | undefined {
+  const t = text.trim().toLowerCase();
+  if (!t) return undefined;
+  return products.find(p => p.sku.toLowerCase() === t || p.name.toLowerCase() === t)
+    ?? products.find(p => p.sku.toLowerCase().startsWith(t) || p.name.toLowerCase().startsWith(t));
+}
+
+// Beside the products on large screens; a full-screen sheet below that.
+export function CartPanel({ open, onClose, products, customers, settings, onCharged }: {
+  open: boolean; onClose: () => void; products: Product[]; customers: Customer[]; settings: Settings; onCharged: (tx: Transaction) => void;
 }) {
   const cart = useCartStore();
-  const [manualOpen, setManualOpen] = useState(false);
-  const [custOpen, setCustOpen] = useState(false);
-  const [custQuery, setCustQuery] = useState("");
-  const [manualCode, setManualCode] = useState("");
-  const [manualPrice, setManualPrice] = useState("");
-  const [manualQty, setManualQty] = useState("");
-  const [manualNote, setManualNote] = useState("");
+  const [drawer, setDrawer] = useState<Drawer>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
-  const productById = useMemo(() => new Map(products.map(p => [p.id, p])), [products]);
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", onKey);
+    document.body.style.overflow = "hidden";
+    return () => { window.removeEventListener("keydown", onKey); document.body.style.overflow = ""; };
+  }, [open]);
+
   const currency = currencyFor(settings.currency);
   const money = (n: number) => formatMoney(n, settings.currency);
+  const empty = cart.lines.length === 0;
+  const totals = computeTotals(cart.lines, cart.discountInput, settings.taxRate);
+  const tendered = Number(cart.tendered) || 0;
+  const isCash = cart.method === "cash";
+  const short = !empty && isCash && tendered + 0.001 < totals.total;
+  const customer = customers.find(c => c.id === cart.customerId);
+  const percent = discountPercent(cart.discountInput);
 
-  const totals = computeTotals(cart.lines.map(l => ({ unit: l.unit, qty: l.qty })), cart.discountInput, settings.taxRate);
-  const paid = cart.method === "cash" ? Number(cart.tendered) || 0 : totals.total;
-  const short = cart.lines.length > 0 && paid + 0.001 < totals.total;
-  const selectedCustomer = customers.find(c => c.id === cart.customerId) ?? null;
+  const toggle = (d: Drawer) => setDrawer(cur => (cur === d ? null : d));
 
-  const custResults = customers.filter(c => {
-    const q = custQuery.trim().toLowerCase();
-    return !q || c.name.toLowerCase().includes(q) || c.phone.includes(q);
-  });
-
-  function onManualCodeChange(v: string) {
-    setManualCode(v);
-    const t = v.trim().toLowerCase();
-    const hit = t
-      ? products.find(p => p.sku.toLowerCase() === t || p.name.toLowerCase() === t) ||
-        products.find(p => p.sku.toLowerCase().startsWith(t) || p.name.toLowerCase().startsWith(t))
-      : null;
-    setManualPrice(hit ? String(hit.price) : "");
-    setManualNote(hit ? `${hit.name} — ${money(hit.price)} · ${hit.qty} on hand` : "");
+  function increase(line: CartLine) {
+    const cap = line.productId ? products.find(p => p.id === line.productId)?.qty : 99;
+    if (cap !== undefined && line.qty >= cap) toast.error(line.manual ? "99 is the most you can add to one line." : `Only ${cap} of ${line.name} in stock.`);
+    else cart.step(line.id, 1, cap);
   }
 
-  function addManualLine() {
-    const code = manualCode.trim();
-    if (!code) { setManualNote("Enter a SKU or a description first."); return; }
-    const hit = products.find(p => p.sku.toLowerCase() === code.toLowerCase() || p.name.toLowerCase() === code.toLowerCase())
-      || products.find(p => p.sku.toLowerCase().startsWith(code.toLowerCase()) || p.name.toLowerCase().startsWith(code.toLowerCase()));
-    const qty = Math.max(1, Math.floor(Number(manualQty) || 1));
-    if (hit) {
-      cart.addProduct(hit, qty);
-      setManualNote(`${hit.name} × ${qty} added from catalog.`);
-    } else {
-      const price = Number(manualPrice);
-      if (!(price > 0)) { setManualNote("No catalog match — enter a price to add it as a manual line."); return; }
-      cart.addManual(code, price, qty);
-      setManualNote("Manual line added — not tracked against stock.");
-    }
-    setManualCode(""); setManualPrice(""); setManualQty("");
+  function clearCart() {
+    const { lines, customerId, discountInput, method, tendered } = cart;
+    cart.clear();
+    setError("");
+    toast.success("Sale cleared.", { label: "Undo", run: () => useCartStore.setState({ lines, customerId, discountInput, method, tendered }) });
   }
 
   async function charge() {
@@ -80,190 +73,197 @@ export function CartPanel({
         lines: cart.toApiLines(),
         discountInput: cart.discountInput,
         method: cart.method,
-        tendered: cart.method === "cash" ? Number(cart.tendered) || 0 : undefined,
+        tendered: isCash ? tendered : undefined,
         customerId: cart.customerId
       });
       cart.clear();
+      setDrawer(null);
       onCharged(tx);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not complete the sale.");
+      setError(errorText(err));
     } finally {
       setBusy(false);
     }
   }
 
   return (
-    <BlueprintPanel className="m-11 ml-0 flex flex-col bg-surface" style={{ height: "calc(100vh - 88px)" }}>
-      <div className="px-[22px] pt-[22px] pb-[18px] border-b border-divider flex items-baseline justify-between flex-none">
-        <h4>Cart</h4>
-        <span className="text-[11px] tracking-wide uppercase text-ink/66">{cart.count()} items</span>
+    <aside
+      aria-label="Cart"
+      className={cn(
+        "bg-surface flex-col overflow-y-auto lg:flex lg:sticky lg:top-0 lg:h-dvh lg:border-l lg:border-divider lg:z-auto",
+        open ? "flex fixed inset-0 z-40 lg:inset-auto" : "hidden"
+      )}
+    >
+      <div className="flex-none flex items-center gap-1 pl-2 lg:pl-5 pr-3 pt-3 lg:pt-5 pb-2">
+        <button type="button" aria-label="Back to products" onClick={onClose} className="lg:hidden w-11 h-11 grid place-items-center rounded-md hover:bg-bg"><Icon name="back" /></button>
+        <h2 className="text-lg mr-auto">Cart{!empty && <span className="font-normal text-muted text-sm"> · {plural(cart.count(), "item")}</span>}</h2>
+        {!empty && <Button variant="ghost" onClick={clearCart} disabled={busy}>Clear</Button>}
       </div>
 
-      <div className="flex-1 min-h-[200px] overflow-y-auto">
-        {cart.lines.length === 0 && (
-          <p className="m-0 px-[22px] py-7 text-[13px] text-ink/64">Tap a product to start the sale, or key one in below.</p>
-        )}
-        {cart.lines.map(line => (
-          <div key={line.id} className="px-[22px] py-3.5 border-b" style={{ borderColor: "rgba(11,34,48,0.07)" }}>
-            <div className="grid items-center gap-4" style={{ gridTemplateColumns: "1fr auto auto" }}>
-              <div className="min-w-0">
-                <div className="font-heading font-semibold text-[15px]">{line.name}</div>
-                <div className="text-[11px] text-ink/64">{money(line.unit)} each{line.manual ? " · manual" : ""}</div>
-              </div>
-              <div className="flex items-center gap-1.5">
-                <Button
-                  variant="secondary"
-                  aria-label="Decrease quantity"
-                  className="w-10 h-10 p-0 text-[17px]"
-                  onClick={() => cart.step(line.id, -1, line.productId ? productById.get(line.productId)?.qty : 99)}
-                >
-                  −
-                </Button>
-                <span className="min-w-[20px] text-center text-sm">{line.qty}</span>
-                <Button
-                  variant="secondary"
-                  aria-label="Increase quantity"
-                  className="w-10 h-10 p-0 text-[17px]"
-                  onClick={() => cart.step(line.id, 1, line.productId ? productById.get(line.productId)?.qty : 99)}
-                >
-                  +
-                </Button>
-              </div>
-              <div className="font-heading font-semibold text-base text-right min-w-[62px]">{money(line.unit * line.qty)}</div>
-            </div>
-          </div>
-        ))}
+      <div className="flex-none flex gap-2 px-4 lg:px-5 pb-3 border-b border-divider">
+        <DrawerButton active={drawer === "customer"} filled={!!customer} onClick={() => toggle("customer")}>{customer ? customer.name : "Customer"}</DrawerButton>
+        <DrawerButton active={drawer === "discount"} filled={percent > 0} onClick={() => toggle("discount")}>{percent > 0 ? `${percent}% off` : "Discount"}</DrawerButton>
+        <DrawerButton active={drawer === "manual"} onClick={() => toggle("manual")}>Key in</DrawerButton>
       </div>
 
-      <div className="flex-none px-[22px] py-[18px] border-t border-divider flex flex-col gap-3">
-        <div className="grid grid-cols-2 gap-1.5">
-          <button
-            type="button"
-            onClick={() => { setManualOpen(v => !v); setCustOpen(false); }}
-            className={cn("min-h-[42px] px-3.5 border font-heading font-semibold text-[13px]", manualOpen ? "border-accent bg-accent-100" : "border-divider bg-transparent")}
-          >
-            {manualOpen ? "Close key-in" : "Key in item"}
-          </button>
-          <button
-            type="button"
-            onClick={() => { setCustOpen(v => !v); setManualOpen(false); }}
-            className={cn("min-h-[42px] px-3.5 border font-heading font-semibold text-[13px] truncate", custOpen ? "border-accent bg-accent-100" : "border-divider bg-transparent")}
-          >
-            {selectedCustomer ? `${selectedCustomer.name} · ${selectedCustomer.points} pts` : "Walk-in"}
-          </button>
-        </div>
-
-        {manualOpen && (
-          <>
-            <div className="grid gap-1.5 items-end" style={{ gridTemplateColumns: "1fr 76px 52px auto" }}>
-              <Field label="SKU or description" className="!m-0">
-                <Input placeholder="TLS-1601" value={manualCode} onChange={e => onManualCodeChange(e.target.value)} />
-              </Field>
-              <Field label="Price" className="!m-0">
-                <Input type="number" min={0} step={0.01} placeholder="0.00" value={manualPrice} onChange={e => setManualPrice(e.target.value)} />
-              </Field>
-              <Field label="Qty" className="!m-0">
-                <Input type="number" min={1} placeholder="1" value={manualQty} onChange={e => setManualQty(e.target.value)} />
-              </Field>
-              <Button variant="secondary" className="h-11 min-w-[56px]" onClick={addManualLine}>Add</Button>
-            </div>
-            <div className="text-[11px] text-ink/64">{manualNote || "Type a SKU to pull it from the catalog, or a description plus price for an off-catalog line."}</div>
-          </>
-        )}
-
-        {custOpen && (
-          <div>
-            <Input placeholder="Search customers by name or phone" value={custQuery} onChange={e => setCustQuery(e.target.value)} />
-            <div className="border border-t-0 border-divider max-h-[132px] overflow-y-auto">
-              <button
-                type="button"
-                onClick={() => { cart.setCustomerId(null); setCustOpen(false); setCustQuery(""); }}
-                className={cn("flex justify-between w-full px-2.5 py-1.5 border-0 text-left text-[13px] hover:bg-ink/5", cart.customerId === null && "bg-accent-100")}
-              >
-                <span>Walk-in — no customer</span><span />
-              </button>
-              {custResults.map(c => (
-                <button
-                  key={c.id}
-                  type="button"
-                  onClick={() => { cart.setCustomerId(c.id); setCustOpen(false); setCustQuery(""); }}
-                  className={cn("flex justify-between w-full px-2.5 py-1.5 border-0 text-left text-[13px] hover:bg-ink/5", cart.customerId === c.id && "bg-accent-100")}
-                >
-                  <span>{c.name}</span><span className="text-ink/64">{c.points} pts</span>
-                </button>
-              ))}
-            </div>
+      <div className="flex-1 min-h-[160px] overflow-y-auto">
+        {drawer && (
+          <div className="px-4 lg:px-5 py-4 bg-bg border-b border-divider">
+            {drawer === "customer" && <CustomerPicker customers={customers} onDone={() => setDrawer(null)} />}
+            {drawer === "manual" && <ManualEntry products={products} money={money} />}
+            {drawer === "discount" && (
+              <form onSubmit={e => { e.preventDefault(); setDrawer(null); }} className="flex items-end gap-2">
+                <Field label="Percent or code" className="flex-1" error={cart.discountInput.trim() && !percent && cart.discountInput.trim() !== "0" ? "That code isn’t valid." : undefined}>
+                  <Input autoFocus placeholder="10 or SAVE10" value={cart.discountInput} onChange={e => cart.setDiscountInput(e.target.value)} />
+                </Field>
+                {cart.discountInput && <Button className="self-start mt-[26px]" onClick={() => cart.setDiscountInput("")}>Remove</Button>}
+                <Button type="submit" className="self-start mt-[26px]">Done</Button>
+              </form>
+            )}
           </div>
         )}
-
-        <Field label="Discount — percent or code" className="!m-0">
-          <Input placeholder="10 or SAVE10" value={cart.discountInput} onChange={e => cart.setDiscountInput(e.target.value)} />
-        </Field>
+        {empty ? (
+          <EmptyState title="No items yet">Tap a product or scan its SKU to start.</EmptyState>
+        ) : (
+          <ul>
+            {cart.lines.map(line => (
+              <li key={line.id} className="px-4 lg:px-5 py-3 border-b border-divider/60 flex items-center gap-3">
+                <div className="flex-1 min-w-0">
+                  <div className="font-medium leading-snug">{line.name}</div>
+                  <div className="text-[13px] text-muted">{money(line.unit)}{line.manual ? " · keyed in" : ""}</div>
+                </div>
+                <div className="flex items-center flex-none">
+                  <button type="button" aria-label={line.qty === 1 ? `Remove ${line.name}` : `One less ${line.name}`} className="w-10 h-10 rounded-md border border-divider text-lg leading-none hover:bg-bg active:bg-divider" onClick={() => cart.step(line.id, -1)}>−</button>
+                  <span className="w-9 text-center font-semibold">{line.qty}</span>
+                  <button type="button" aria-label={`One more ${line.name}`} className="w-10 h-10 rounded-md border border-divider text-lg leading-none hover:bg-bg active:bg-divider" onClick={() => increase(line)}>+</button>
+                </div>
+                <div className="flex-none min-w-[68px] text-right font-semibold">{money(line.unit * line.qty)}</div>
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
 
-      <div className="flex-none px-[22px] py-[18px] border-t border-divider flex flex-col gap-1.5 text-sm">
-        <div className="flex justify-between"><span className="text-muted">Subtotal</span><span>{money(totals.subtotal)}</span></div>
-        <div className="flex justify-between"><span className="text-muted">Discount</span><span>{totals.discount ? `−${money(totals.discount)}` : money(0)}</span></div>
-        <div className="flex justify-between"><span className="text-muted">Tax {settings.taxRate}%</span><span>{money(totals.tax)}</span></div>
-        <div className="flex justify-between items-baseline mt-1 pt-1.5 border-t border-divider">
-          <span className="font-heading font-semibold text-lg">Total</span>
-          <span className="font-heading font-semibold text-[34px] tracking-tight">{money(totals.total)}</span>
+      <div className="flex-none px-4 lg:px-5 pt-3 pb-[calc(1rem+env(safe-area-inset-bottom))] border-t border-divider flex flex-col gap-3">
+        <dl className="text-sm text-muted flex flex-col gap-0.5">
+          <Row label="Subtotal" value={money(totals.subtotal)} />
+          {totals.discount > 0 && <Row label={`Discount ${percent}%`} value={`−${money(totals.discount)}`} />}
+          <Row label={`Tax ${settings.taxRate}%`} value={money(totals.tax)} />
+        </dl>
+        <div className="flex items-baseline justify-between">
+          <span className="font-semibold">Total</span>
+          <span className="text-3xl font-bold leading-none">{money(totals.total)}</span>
         </div>
-      </div>
 
-      <div className="flex-none px-[22px] pt-[18px] pb-[22px] border-t border-divider flex flex-col gap-2.5">
-        <div className="flex gap-px border border-divider">
-          {PAY_METHODS.map(m => (
-            <button
-              key={m.key}
-              type="button"
-              onClick={() => cart.setMethod(m.key)}
-              className={cn(
-                "flex-1 min-h-[46px] py-2 border-0 font-heading font-semibold text-sm transition-colors",
-                cart.method === m.key ? "bg-accent text-bg" : "bg-transparent text-ink"
-              )}
-            >
-              {m.label}
+        <div role="group" aria-label="Payment method" className="grid grid-cols-3 gap-1 p-1 rounded-lg bg-bg">
+          {METHODS.map(m => (
+            <button key={m} type="button" aria-pressed={cart.method === m} onClick={() => cart.setMethod(m)}
+              className={cn("min-h-10 px-1 rounded-md text-sm font-semibold transition-colors", cart.method === m ? "bg-ink text-white" : "text-ink hover:bg-divider/60")}>
+              {METHOD_LABELS[m]}
             </button>
           ))}
         </div>
 
-        {cart.method === "cash" && (
-          <>
-            <div className="grid gap-1.5 items-end" style={{ gridTemplateColumns: "1fr auto auto auto" }}>
-              <Field label="Cash tendered" className="!m-0">
-                <Input type="number" min={0} value={cart.tendered} onChange={e => cart.setTendered(e.target.value)} />
+        {isCash && !empty && (
+          <div>
+            <div className="flex items-end gap-1.5">
+              <Field label="Cash received" className="flex-1">
+                <Input type="number" inputMode="decimal" min={0} step="any" placeholder="0" value={cart.tendered} onChange={e => cart.setTendered(e.target.value)} />
               </Field>
-              {currency.quick.map(q => (
-                <Button key={q} variant="secondary" className="h-10 min-w-[56px]" onClick={() => cart.setTendered(String(q))}>
-                  {currency.symbol}{q}
-                </Button>
-              ))}
+              <Button className="!px-2.5" onClick={() => cart.setTendered(String(totals.total))}>Exact</Button>
+              {currency.quick.map(q => <Button key={q} className="!px-2.5" onClick={() => cart.setTendered(String(q))}>{q >= 1000 ? `${q / 1000}k` : q}</Button>)}
             </div>
-            <div className="flex justify-between text-[13px]">
-              <span className="text-muted">Change due</span>
-              <span className={cn("font-heading font-semibold text-base", short ? "text-neutral-700" : "text-accent-700")}>
-                {short ? `Short ${money(totals.total - paid)}` : money(Math.max(0, paid - totals.total))}
-              </span>
-            </div>
-          </>
+            <p aria-live="polite" className="mt-1.5 text-sm flex justify-between">
+              {short ? <><span className="text-muted">Still to pay</span><span className="font-semibold text-warn">{money(totals.total - tendered)}</span></>
+                : <><span className="text-muted">Change due</span><span className="font-semibold text-good">{money(tendered - totals.total)}</span></>}
+            </p>
+          </div>
         )}
 
-        {error && <div className="text-xs text-accent-800">{error}</div>}
+        {error && <p role="alert" className="px-3 py-2 rounded-md text-sm bg-danger-100 text-danger">{error}</p>}
 
-        <Button
-          variant="primary"
-          className="blueprint h-[50px] text-lg tracking-wide relative"
-          disabled={cart.lines.length === 0 || short || busy}
-          onClick={charge}
-        >
-          <i className="corner tl" /><i className="corner tr" /><i className="corner bl" /><i className="corner br" />
-          {cart.lines.length === 0 ? "Charge" : busy ? "Charging…" : `Charge ${money(totals.total)}`}
-        </Button>
-        <Button variant="ghost" className="text-[11px] tracking-wide uppercase" disabled={cart.lines.length === 0} onClick={() => cart.clear()}>
-          Void sale
+        <Button variant="primary" className="!min-h-[52px] text-lg" disabled={empty || short} loading={busy} onClick={charge}>
+          {busy ? "Charging…" : empty ? "Charge" : `Charge ${money(totals.total)}`}
         </Button>
       </div>
-    </BlueprintPanel>
+    </aside>
+  );
+}
+
+function Row({ label, value }: { label: string; value: string }) {
+  return <div className="flex justify-between"><dt>{label}</dt><dd className="text-ink">{value}</dd></div>;
+}
+
+function DrawerButton({ active, filled, onClick, children }: { active: boolean; filled?: boolean; onClick: () => void; children: string }) {
+  return (
+    <button type="button" aria-expanded={active} onClick={onClick}
+      className={cn("btn flex-1 min-w-0 !px-2", active ? "bg-ink text-white" : filled ? "bg-accent-100 text-accent-700 border-accent-300" : "btn-secondary")}>
+      <span className="truncate">{children}</span>
+    </button>
+  );
+}
+
+function CustomerPicker({ customers, onDone }: { customers: Customer[]; onDone: () => void }) {
+  const { customerId, setCustomerId } = useCartStore();
+  const [query, setQuery] = useState("");
+  const q = query.trim().toLowerCase();
+  const results = customers.filter(c => !q || c.name.toLowerCase().includes(q) || c.phone.includes(q));
+  const pick = (id: number | null) => { setCustomerId(id); onDone(); };
+  const row = "flex justify-between items-center gap-3 w-full min-h-11 px-3 text-left text-sm border-b border-divider/60 last:border-0 hover:bg-bg";
+
+  return (
+    <div className="flex flex-col gap-2">
+      <SearchInput autoFocus placeholder="Name or phone" value={query} onChange={e => setQuery(e.target.value)} />
+      <div className="panel max-h-52 overflow-y-auto">
+        {customerId !== null && <button type="button" className={cn(row, "text-danger font-medium")} onClick={() => pick(null)}>Remove customer</button>}
+        {results.map(c => (
+          <button key={c.id} type="button" className={cn(row, c.id === customerId && "bg-accent-100")} onClick={() => pick(c.id)}>
+            <span className="font-medium">{c.name}</span><span className="text-muted">{c.points} pts</span>
+          </button>
+        ))}
+        {results.length === 0 && <p className="p-3 text-sm text-muted">No customers found.</p>}
+      </div>
+    </div>
+  );
+}
+
+function ManualEntry({ products, money }: { products: Product[]; money: (n: number) => string }) {
+  const cart = useCartStore();
+  const [code, setCode] = useState("");
+  const [price, setPrice] = useState("");
+  const [qty, setQty] = useState("1");
+  const [error, setError] = useState("");
+  const hit = matchProduct(products, code);
+
+  function submit(e: FormEvent) {
+    e.preventDefault();
+    setError("");
+    const n = Math.max(1, Math.floor(Number(qty) || 1));
+    if (!code.trim()) { setError("Enter a SKU or description."); return; }
+    if (hit) {
+      const inCart = cart.lines.find(l => l.id === hit.id)?.qty ?? 0;
+      if (inCart + n > hit.qty) { setError(`Only ${hit.qty} of ${hit.name} in stock${inCart ? `, ${inCart} already in the cart` : ""}.`); return; }
+      cart.addProduct(hit, n);
+    } else {
+      if (!(Number(price) > 0)) { setError("This isn’t in the catalog, so it needs a price."); return; }
+      cart.addManual(code.trim(), Number(price), n);
+    }
+    toast.success(`Added ${n} × ${hit?.name ?? code.trim()}.`);
+    setCode(""); setPrice(""); setQty("1");
+  }
+
+  return (
+    <form onSubmit={submit} className="flex flex-col gap-3">
+      <Field label="SKU or description" error={error} hint={hit ? `${hit.name}, ${hit.qty} in stock` : code.trim() ? "Not in the catalog. Stock won’t be tracked." : undefined}>
+        <Input autoFocus value={code} onChange={e => setCode(e.target.value)} />
+      </Field>
+      <div className="flex items-end gap-2">
+        <Field label="Price" className="flex-1">
+          <Input type={hit ? "text" : "number"} inputMode="decimal" min={0} step="any" disabled={!!hit} value={hit ? money(hit.price) : price} onChange={e => setPrice(e.target.value)} />
+        </Field>
+        <Field label="Qty" className="w-16"><Input type="number" inputMode="numeric" min={1} value={qty} onChange={e => setQty(e.target.value)} /></Field>
+        <Button type="submit">Add</Button>
+      </div>
+    </form>
   );
 }

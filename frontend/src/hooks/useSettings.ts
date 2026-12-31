@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
+import { create } from "zustand";
 import { settingsService } from "../services/settings.service";
 import { Settings } from "../types/domain";
 
@@ -7,19 +8,20 @@ const FALLBACK: Settings = {
   lowStockThreshold: 6, pointsPerUnit: 1, receiptFooter: ""
 };
 
-// Business config is read by nearly every screen (money formatting, tax rate,
-// low-stock threshold) — this hook fetches it once and lets any screen refetch
-// after Settings saves a change.
+// Shared, so saving in Settings updates the sidebar, prices and tax at once.
+export const useSettingsStore = create<{ settings: Settings }>(() => ({ settings: FALLBACK }));
+
+let inflight: Promise<void> | null = null;
+
+function refresh() {
+  inflight ??= settingsService.get()
+    .then(settings => useSettingsStore.setState({ settings }))
+    .catch(() => { /* keep the last known settings; the server still prices every sale */ })
+    .finally(() => { inflight = null; });
+}
+
 export function useSettings() {
-  const [settings, setSettings] = useState<Settings>(FALLBACK);
-  const [loading, setLoading] = useState(true);
-
-  const reload = () => {
-    setLoading(true);
-    settingsService.get().then(setSettings).finally(() => setLoading(false));
-  };
-
-  useEffect(reload, []);
-
-  return { settings, loading, reload };
+  const settings = useSettingsStore(s => s.settings);
+  useEffect(refresh, []);
+  return { settings };
 }
